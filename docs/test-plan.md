@@ -13,12 +13,12 @@ http://localhost:3000.
 | Field | Value |
 |-------|-------|
 | Date | 2026-11-28 |
-| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI (colours are read with the 150 ms style transition switched off on the compared fields, so a background pane cannot leave them mid-fade). NF-3, NF-4 and NF-6 were done interactively (real key presses, screenshots, network log, contrast ratios computed from the theme colours). The full plan was re-run on the redesigned UI. |
+| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI. Colours are read with the 150 ms style transition switched off on the fields being compared, so a background pane can't leave them mid-fade. All 147 scripted rows were run on the final code. NF-3 (dark mode), NF-4a to NF-4g (keyboard only) and NF-6 (network) were done by hand on the **final** code, after the redesign, the rounding change and the code-review fixes: real key presses, a focus log of every control on both tabs, screenshots and the network log. Contrast ratios were computed from the theme colours after the redesign. |
 | Browser + version | Claude desktop app built-in browser (Chromium engine, Chrome/156) |
 | OS | macOS (Darwin 27.2) |
 | Viewport | 1024 px desktop; 375 px and 320 px for NF-1, NF-2, NF-3 and E-19; light and dark colour schemes |
 
-**Outcome:** 153 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
+**Outcome:** 155 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
 first run and passed after a fix: see **Defects found** below. All rows were re-run on the
 final code after the fixes.
 
@@ -148,6 +148,7 @@ with two people with blank names and no items. Use Add person and Add item as ne
 | S-4.6b | Item Price `12.345`, Shared by Ali. | "Use no more than 2 decimal places." (S-3 message). | "Use no more than 2 decimal places." | **Pass** |
 | S-4.7 | Person 1 name `Ali`, Person 2 name ` ali ` (space before and after, lower case). | "Each person needs a different name." shown on the second person (Person 2). The first person has no error. | "Each person needs a different name." on Person 2 only | **Pass** |
 | S-4.8 | Person 1 name `ABCDEFGHIJKLMNOPQRSTUVWXYZabcde` (31 characters). | "Keep names to 30 characters or fewer." next to that name. | "Keep names to 30 characters or fewer." | **Pass** |
+| S-4.8b | Split by item. Person 1 named with 16 emoji (🍕×16), then 31 emoji, then 30 accented letters typed as letter + combining accent. | 16 emoji: accepted. 31 emoji: "Keep names to 30 characters or fewer." 30 accented letters: accepted. (Characters counted as you see them.) | 16 emoji accepted; 31 emoji rejected with "Keep names to 30 characters or fewer."; 30 accented letters (letter + combining accent) accepted | **Pass** |
 | S-4.9 | Leave both names blank. Item "Soup" `10.00` Shared by both, "No tip". Then name only Person 2 "Sara" and leave Person 1 blank. | Results rows are labelled "Person 1" and "Person 2". After naming, rows are "Person 1" and "Sara". | Rows "Person 1", "Person 2"; after naming: "Person 1", "Sara" | **Pass** |
 | S-4.10 | People Ali, Sara, Omar (Add person, name the third Omar). Item "Pizza" `20.00` Shared by Omar only. Click Remove on Omar. | Omar is removed. Pizza shows "Choose who shared this item." No shares shown. | Omar removed (Ali, Sara left); Pizza shows "Choose who shared this item."; no shares | **Pass** |
 | S-4.11a | With 2 people, click Remove on one. Look at the Remove button of the remaining person. | After one removal there is one person, and their Remove button is disabled (cannot remove the last person). | 1 person left; its Remove button disabled | **Pass** |
@@ -265,6 +266,7 @@ Person 1 gets back $78.30 in total.
 | S-7.6a | Split by item. People Ali, Sara, Omar. Item "Nachos" `10.00` shared by all, "No tip". Who paid? Omar. Rename Omar to `Omar K`. | "Who paid?" still selects him, now shown as "Omar K". | Still selected (same id), shown as "Omar K" | **Pass** |
 | S-7.6b | Continue from S-7.6a. Click Remove on Omar K. | "Who paid?" goes back to "Not chosen". | "Not chosen"; Omar K no longer an option | **Pass** |
 | S-7.7 | From S-7.1 state, change Tax from `6.40` to `10.00`. | The summary updates at once and reads exactly as "Summary S-7.7". | Summary matches "Summary S-7.7" exactly | **Pass** |
+| S-7.8 | S-1.3 data, Who paid? Person 2. Clear Number of people, then type `5`. | While empty: Who paid? is disabled. After typing 5: Who paid? still shows Person 2, and the summary says "Person 2 paid the bill." | Person 2 → people cleared: Who paid? disabled → typed 5: still "Person 2"; summary line 3 "Person 2 paid the bill." | **Pass** |
 
 ---
 
@@ -320,14 +322,14 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 |----|---------------|-----------------|--------|-----------|
 | NF-1 | Set viewport to 375px wide. Visit every screen: Split evenly with a result, Split by item with a result (people, items, table), error states. Measure buttons, tabs, radios and checkboxes. | Every screen and the item-tab results show all columns (Total visible) with no horizontal page scroll. Tap targets are at least 44px high and wide. | 4 screens (even result, even errors, item result with payer and 30-character name, item errors): page width 375/375 px, Total visible, no tap target under 44 × 44 px | **Pass** |
 | NF-2 | Set viewport to 320px wide. Repeat the screens from NF-1. | No horizontal page scroll on any screen. | Same 4 screens: page width 320/320 px, Total visible | **Pass** |
-| NF-3 | Set the system or DevTools to prefers-color-scheme: dark. Visit all screens, including errors, the "Paid the bill" badge and focused controls. | All text, inputs, errors, badges and focus rings are readable. No white flashes. No panel is left light. | Dark theme checked at 375 px and 320 px: inputs, error text and border, focus ring, "Paid the bill" badge, stacked table, summary all readable; no light panels left | **Pass** |
-| NF-4a | Keyboard only (no mouse). Press Tab from the top of the page on each tab. | Tab order follows the visual order (tabs, fields, tip options, results controls). | Order on Split evenly: tabs → Subtotal → People → Who paid? → Tax → tip radios → results → Copy summary. Split by item: names/Remove → Add person → Add item → item fields → Shared by → Remove item → Who paid? → Tax | **Pass** |
-| NF-4b | Focus a tab and use Left, Right, Home, End. | Left/Right/Home/End switch between "Split evenly" and "Split by item". | Right moved to Split by item and showed its panel; Home returned to Split evenly | **Pass** |
-| NF-4c | Focus the tip radios and use the arrow keys. | Arrow keys move the selection between No tip, 15%, 18%, 20%, Custom. | Right moved 18% → 20% (tip recalculated to $16.00); Left moved back; Left Left reached No tip | **Pass** |
-| NF-4d | On Split by item, focus a "Shared by" checkbox and press Space. | Space toggles the checkbox. | Space ticked Ali and Sara under Shared by | **Pass** |
-| NF-4e | Focus Add person, Add item, Remove, Remove item and Copy summary in turn. Press Enter, then repeat with Space. | Enter and Space both activate each control. | Enter and Space each activated Add person (focus moves to new name), Remove (person removed), Add item, Remove item and Copy summary | **Pass** |
-| NF-4f | Tab through every control on both tabs. | A visible focus ring appears on every focused control. | 3 px solid focus outline on every control reached, including an invalid field (blue ring outside red border) | **Pass** |
-| NF-4g | With keyboard only, complete S-4.1 end to end (names, items, prices, Shared by, tax, tip). | All steps are possible without a mouse. Result matches S-4.1. | S-4.1 completed by keyboard only: Ali $33.00, Sara $11.00, Total $44.00 | **Pass** |
+| NF-3 | Set the system or DevTools to prefers-color-scheme: dark. Visit all screens, including errors, the "Paid the bill" badge and focused controls. | All text, inputs, errors, badges and focus rings are readable. No white flashes. No panel is left light. | Re-checked on the final code at 375 px: error fields, the "Shared by" error box, chips, dropdown chevron, hints, badge and stacked table are all readable; selected tab clearly raised; no light panels. All 14 colour pairs meet WCAG AA in both themes (lowest text 5.5:1, borders 3.3:1) | **Pass** |
+| NF-4a | Keyboard only (no mouse). Press Tab from the top of the page on each tab. | Tab order follows the visual order (tabs, fields, tip options, results controls). | Final code, focus log. Split evenly: tabs → Subtotal → People → Who paid? → Tax → tip chips → results table → Copy summary. Split by item: Person 1 name → Remove → Person 2 name → Remove → Add person → Add item → Who paid? → Tax → tip chips. Matches the visual order | **Pass** |
+| NF-4b | Focus a tab and use Left, Right, Home, End. | Left/Right/Home/End switch between "Split evenly" and "Split by item". | Final code: Right → Split by item (panel shown), End stays on the last tab, Home → Split evenly | **Pass** |
+| NF-4c | Focus the tip radios and use the arrow keys. | Arrow keys move the selection between No tip, 15%, 18%, 20%, Custom. | Final code: Right on the 18% chip → 20% (tip recalculated to $16.00), Left → back to 18%, Left Left → No tip | **Pass** |
+| NF-4d | On Split by item, focus a "Shared by" checkbox and press Space. | Space toggles the checkbox. | Final code: Space ticks and unticks the "Shared by" chips (Ali, Sara) | **Pass** |
+| NF-4e | Focus Add person, Add item, Remove, Remove item and Copy summary in turn. Press Enter, then repeat with Space. | Enter and Space both activate each control. | Final code: Enter and Space each activate Add person (3 then 4 people, focus moves to the new name), Remove (back to 2), Add item, Remove item (focus returns to Add item) and Copy summary ("Copied to clipboard") | **Pass** |
+| NF-4f | Tab through every control on both tabs. | A visible focus ring appears on every focused control. | Final code, focus log: all 16 distinct controls reached on both tabs show a 3 px accent outline at the moment they receive focus. They include the tabs, every field, the dropdowns, the tip chips, Add/Remove buttons, the results table and Copy summary. Item Name, Price and "Shared by" chips were not in this sweep because no items existed yet. They were used in NF-4g, and their outline was measured earlier on the redesigned UI (3 px accent, including on an invalid field) | **Pass** |
+| NF-4g | With keyboard only, complete S-4.1 end to end (names, items, prices, Shared by, tax, tip). | All steps are possible without a mouse. Result matches S-4.1. | Final code: S-4.1 done by keyboard only from a fresh load: Ali $33.00, Sara $11.00, Total $44.00 | **Pass** |
 | NF-5 | Enter an invalid value (for example Subtotal `abc`). Inspect the element in DevTools. Inspect the results region. | The invalid input has aria-invalid="true" and aria-describedby pointing to its message element. The results region has aria-live. | Invalid Subtotal: aria-invalid="true", aria-describedby="err-even-subtotal" pointing at its message; #results aria-live="polite" | **Pass** |
 | NF-6 | Open DevTools Network, reload, use the app. Then set Offline and keep using the app. | Only the page's own files are requested (no third-party or other network requests). After loading, the app keeps working offline. | Over 100 page loads: only /, styles.css, app.js and calc.js from localhost, nothing else. ⚠ Offline toggle not available in the test browser, so "keeps working offline" is Not run | **Not run** |
 | NF-7 | Repeat S-1.3, S-4.1 and all S-6 checks in Firefox, Safari and Edge (record each in Actual). | Same Expected results as S-1.3, S-4.1 and S-6 in all three browsers. | Only the Chromium-based built-in browser was available. Firefox, Safari and Edge not tested | **Not run** |
@@ -341,13 +343,13 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | S-1 | 15 | 15 | 0 | 0 |
 | S-2 | 15 | 15 | 0 | 0 |
 | S-3 | 40 | 40 | 0 | 0 |
-| S-4 | 20 | 20 | 0 | 0 |
+| S-4 | 21 | 21 | 0 | 0 |
 | S-5 | 8 | 8 | 0 | 0 |
 | S-6 | 11 | 11 | 0 | 0 |
-| S-7 | 9 | 9 | 0 | 0 |
+| S-7 | 10 | 10 | 0 | 0 |
 | Edge cases (E-) | 24 | 24 | 0 | 0 |
 | Non-functional (NF-) | 13 | 11 | 0 | 2 |
-| **All** | **155** | **153** | **0** | **2** |
+| **All** | **157** | **155** | **0** | **2** |
 
 ---
 
@@ -360,6 +362,12 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | D-2 | E-19 (first run: Fail) | At 375 px, a 30-character name with no spaces made the page 403 px wide. The "Shared by" checkbox label couldn't shrink or wrap. | `.check` can shrink, and its name text wraps with `overflow-wrap: anywhere` (`src/styles.css`). | E-19, NF-1, NF-2 Pass |
 | D-3 | Product owner's review of S-5.4 | On "Split by item", each part (items, tax, tip) was rounded separately, so the first person listed could collect a leftover cent from every part. Ali paid $3.68 for an exact share of $3.6667 (worst case found: 2.56¢ over). This contradicted R-4 and the Diner's "never pays more than a fair share". | R-4 now rounds each person's **total**, and R-4a breaks totals down with a controlled rounding. S-5.4 values changed; S-5.6 and S-5.7 added. | S-5.4, S-5.6, S-5.7 Pass |
 | D-4 | Unit tests (RANDOM-ITEMIZED) on the first D-3 fix | The first totals-first version threw "could not place every cent" on about 0.4% of realistic bills. Strict first-listed totals can make the breakdown impossible, so the original R-4a claim "this always succeeds" was wrong. | The odd cent goes to the next person who can take it (lexicographic controlled rounding with a max-flow feasibility check). Calculators never throw (R-8), and the UI shows a message on any internal failure. The crashing bill is regression S-5.8. | S-5.8, S-3.14 Pass; 0 failures in 100,000 realistic bills; matches two independent brute-force references |
+| D-5 | Code review (finding 1) | On "Split evenly", clearing the number of people while retyping it (4 → empty → 5) silently reset "Who paid?" to "Not chosen". The summary then listed the Payer as owing money. | The choice is remembered while the count is empty or invalid, and reset only when a valid count no longer includes that person. | S-7.8, S-7.5, E-16 Pass |
+| D-6 | Code review (finding 2) | `parseTip` treated a missing or unknown tip choice as 18% and accepted non-preset values (150%, −50%). `formatMoney` printed `$-50.-99` or `$NaN.NaN` for bad values. Not reachable from the UI. | Tip choices are strict, and anything else gives the R-8 error. `formatMoney` throws on anything but a non-negative integer. | 23 regression unit tests Pass |
+| D-7 | Code review (finding 3) | No final check that rows, columns and totals add up before showing results, so a future rounding bug would have shown wrong numbers silently. | A self-check runs before every `ok` result; a violation becomes the R-8 message. | Unit tests, brute-force cross-check Pass |
+| D-8 | Code review (finding 4) | Name length counted UTF-16 code units, so 16 emoji or 20 accented letters were rejected as "more than 30 characters". | Characters are counted as the user sees them (grapheme clusters). | S-4.8b and unit tests Pass |
+| D-9 | Code review (finding 5) | Two update steps ran outside the never-crash safety net. | Moved inside the try/catch. | S-3.14 Pass |
+| D-10 | Code review (findings 6 to 8, docs) | `app-roles.md` claimed Diners see their part of each shared item, which is S-9 and not built. R-4 quoted "1 in 250" when the recorded figure is 234 in 100,000. This run record claimed a full re-run that hadn't happened. | Wording corrected. Manual checks were re-done on the final code and are recorded above. | n/a |
 
 ## What could not be checked
 
