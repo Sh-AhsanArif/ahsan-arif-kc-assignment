@@ -236,6 +236,16 @@
   A('S-4.6b', (h) => { h.people(['Ali', 'Sara']); h.addItem('', '12.345', ['Ali']); return { pass: eq(h.errs(), ['iprice: Use no more than 2 decimal places.']) }; });
   A('S-4.7', (h) => { h.people(['Ali', ' ali ']); return { pass: eq(h.errs(), ['name-p2: Each person needs a different name.']) }; });
   A('S-4.8', (h) => { h.people(['ABCDEFGHIJKLMNOPQRSTUVWXYZabcde']); return { pass: eq(h.errs(), ['name-p1: Keep names to 30 characters or fewer.']) }; });
+  A('S-4.8b', (h) => {
+    h.tab('item');
+    const r = [];
+    for (const [nm, ok] of [['🍕'.repeat(16), true], ['🍕'.repeat(31), false], ['é'.repeat(30), true]]) {
+      h.set(h.pin()[0], nm);
+      const rejected = h.errs().some((x) => x.startsWith('name-p1'));
+      r.push({ nm: nm.slice(0, 4) + '… (' + [...new Intl.Segmenter().segment(nm)].length + ' chars)', err: rejected, ok });
+    }
+    return { actual: r.map((x) => `${x.nm}: ${x.err ? 'rejected' : 'accepted'}`).join('; '), pass: r.every((x) => x.err === !x.ok) };
+  });
   A('S-4.9', (h) => { h.tab('item'); h.addItem('Soup', '10.00', 'all'); h.tip(0); const a = h.body().map((r) => r.split(' / ')[0]); h.set(h.pin()[1], 'Sara'); const b = h.body().map((r) => r.split(' / ')[0]); return { actual: `Before: ${a.join(', ')}. After naming Person 2 "Sara": ${b.join(', ')}`, pass: eq(a, ['Person 1', 'Person 2', 'Total']) && eq(b, ['Person 1', 'Sara', 'Total']) }; });
   A('S-4.10', (h) => { h.people(['Ali', 'Sara', 'Omar']); h.addItem('Pizza', '20.00', ['Omar']); h.premove(2); const n = h.pin().map((i) => i.value); return { actual: `People left: ${n.join(', ')} · ` + h.act(), pass: eq(n, ['Ali', 'Sara']) && eq(h.errs(), ['ishared: Choose who shared this item.']) && noShares(h) }; });
   A('S-4.11a', (h) => { h.tab('item'); h.premove(1); const b = [...h.d.querySelectorAll('#people-list button')]; return { actual: `People: ${h.pin().length}; remaining Remove disabled: ${b.map((x) => x.disabled)}`, pass: h.pin().length === 1 && b.length === 1 && b[0].disabled }; });
@@ -288,6 +298,14 @@
   const d76 = (h) => { h.people(['Ali', 'Sara', 'Omar']); h.addItem('Nachos', '10.00', 'all'); h.tip(0); const id = h.pin()[2].id.replace('name-', ''); h.set('#item-payer', id); h.set(h.pin()[2], 'Omar K'); return id; };
   A('S-7.6a', (h) => { const id = d76(h); const s = h.q('#item-payer'); return { actual: `Selected value ${s.value} (Omar's id ${id}), shown as "${s.selectedOptions[0].text}"`, pass: s.value === id && s.selectedOptions[0].text === 'Omar K' }; });
   A('S-7.6b', (h) => { d76(h); h.premove(2); const s = h.q('#item-payer'); return { actual: `After removing Omar K: "${s.selectedOptions[0].text}"; options [${opts(s)}]`, pass: s.value === '' && s.selectedOptions[0].text === 'Not chosen' && !opts(s).includes('Omar K') }; });
+  A('S-7.8', (h) => {
+    s13(h); h.set('#even-payer', '1');
+    const sel = h.q('#even-payer'); const before = sel.selectedOptions[0].text;
+    h.set('#even-people', ''); const whileEmpty = { disabled: sel.disabled };
+    h.set('#even-people', '5');
+    const after = sel.selectedOptions[0].text; const line = (h.summary() || '').split('\n')[2];
+    return { actual: `Before: "${before}". People cleared: select disabled ${whileEmpty.disabled}. After typing 5: "${after}"; summary line 3 "${line}"`, pass: before === 'Person 2' && whileEmpty.disabled && after === 'Person 2' && line === 'Person 2 paid the bill.' };
+  });
   A('S-7.7', (h) => { s13(h); h.set('#even-payer', '0'); h.set('#tax', '10.00'); const exp = 'Bill total: $104.40\nSubtotal $80.00 + tax $10.00 + tip $14.40 (18%)\nPerson 1 paid the bill.\nPerson 2 owes Person 1 $26.10\nPerson 3 owes Person 1 $26.10\nPerson 4 owes Person 1 $26.10\nPerson 1 gets back $78.30 in total.'; return { actual: show(h.summary()), pass: h.summary() === exp }; });
 
   // ---------------------------------------------------------------- Edge cases
