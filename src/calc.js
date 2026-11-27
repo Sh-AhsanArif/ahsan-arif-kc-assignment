@@ -120,7 +120,10 @@ export function distribute(amountCents, weights) {
 }
 
 export function formatMoney(cents) {
-  const c = Math.round(cents);
+  if (!Number.isSafeInteger(cents) || cents < 0) {
+    throw new RangeError('formatMoney expects a non-negative safe integer of cents');
+  }
+  const c = cents;
   const dollars = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `$${dollars}.${String(c % 100).padStart(2, '0')}`;
 }
@@ -134,8 +137,8 @@ export function formatPercent(bp) {
 // ---------------------------------------------------------------- helpers
 
 function parseTip(tip, errors) {
-  if (tip === null) throw new Error('tip is null');
-  const choice = tip ? tip.choice : DEFAULT_TIP_PERCENT;
+  if (tip === null || typeof tip !== 'object') throw new Error('tip must be an object');
+  const choice = tip.choice;
   if (choice === 'custom') {
     const r = parseTipPercent(tip.customText);
     if (r.status === 'error') {
@@ -144,8 +147,31 @@ function parseTip(tip, errors) {
     }
     return r.value;
   }
-  const n = Number(choice);
-  return Number.isFinite(n) ? Math.round(n * 100) : DEFAULT_TIP_PERCENT * 100;
+  if (typeof choice !== 'number' || !TIP_PRESETS.includes(choice)) {
+    throw new Error('tip choice must be "custom" or a preset percentage');
+  }
+  return choice * 100;
+}
+
+const graphemeSegmenter =
+  typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
+
+function graphemeCount(s) {
+  if (!graphemeSegmenter) return [...s].length;
+  let n = 0;
+  for (const _ of graphemeSegmenter.segment(s)) n++;
+  return n;
+}
+
+function checkTotals(totals, total) {
+  let sum = 0;
+  for (const t of totals) {
+    if (!Number.isSafeInteger(t) || t < 0) throw new Error('invariant: bad total');
+    sum += t;
+  }
+  if (sum !== total) throw new Error('invariant: totals do not sum to bill total');
 }
 
 function result(status, hint, errors) {
@@ -213,6 +239,7 @@ function calculateEvenInner(input) {
       ? input.payerIndex
       : null;
   const totals = distribute(total, Array(n).fill(1n));
+  checkTotals(totals, total);
   const shares = totals.map((t, i) => ({
     key: `p${i + 1}`,
     name: `Person ${i + 1}`,
@@ -368,7 +395,7 @@ function calculateItemizedInner(input) {
     const trimmed = String(p.name ?? '').trim();
     const display = trimmed !== '' ? trimmed : `Person ${i + 1}`;
     names.push(display);
-    if (trimmed.length > LIMITS.MAX_NAME_LENGTH) {
+    if (graphemeCount(trimmed) > LIMITS.MAX_NAME_LENGTH) {
       errors[`name:${p.id}`] = MESSAGES.nameTooLong;
     } else if (names.slice(0, i).some((e) => e.toLowerCase() === display.toLowerCase())) {
       errors[`name:${p.id}`] = MESSAGES.nameDuplicate;
@@ -444,6 +471,21 @@ function calculateItemizedInner(input) {
     isPayer: input.payerId != null && i === payerIdx,
   }));
   const bill = { subtotalCents: subtotal, taxCents, tipBp, tipCents: tip, totalCents: total };
+  // Final self-check: rows, columns and grand total must all reconcile.
+  let sItems = 0;
+  let sTax = 0;
+  let sTip = 0;
+  for (const s of shares) {
+    for (const v of [s.itemsCents, s.taxCents, s.tipCents, s.totalCents]) {
+      if (!Number.isSafeInteger(v) || v < 0) throw new Error('invariant: bad share value');
+    }
+    if (s.itemsCents + s.taxCents + s.tipCents !== s.totalCents) throw new Error('invariant: row mismatch');
+    sItems += s.itemsCents;
+    sTax += s.taxCents;
+    sTip += s.tipCents;
+  }
+  if (sItems !== subtotal || sTax !== taxCents || sTip !== tip) throw new Error('invariant: column mismatch');
+  checkTotals(totals, total);
   return {
     status: 'ok',
     hint: null,
