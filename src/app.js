@@ -289,17 +289,33 @@ function compute() {
     payerId: state.item.payerId,
   });
 }
+const INTERNAL_ERROR_MESSAGE = (MESSAGES && MESSAGES.internalError)
+  || 'Something went wrong working out this split. Your entries are kept. Try changing a value.';
+
+// R-8: hint-only results area; clears any half-built content first.
+function renderFailure() {
+  try { applyErrors({}); } catch (e) { console.error(e); }
+  const sub = $('items-subtotal');
+  sub.hidden = true;
+  sub.textContent = '';
+  renderResults({ status: 'error', hint: INTERNAL_ERROR_MESSAGE, errors: {}, bill: null, shares: null, summary: null });
+}
 function update() {
   syncLabels();
   syncPayers();
   $('custom-tip-wrap').hidden = state.tipChoice !== 'custom';
-  const result = compute();
-  applyErrors(result.errors || {});
-  const sub = $('items-subtotal');
-  const showSub = state.tab === 'item' && result.bill;
-  sub.hidden = !showSub;
-  sub.textContent = showSub ? `Items subtotal: ${formatMoney(result.bill.subtotalCents)}` : '';
-  renderResults(result);
+  try {
+    const result = compute();
+    applyErrors(result.errors || {});
+    const sub = $('items-subtotal');
+    const showSub = state.tab === 'item' && result.bill;
+    sub.hidden = !showSub;
+    sub.textContent = showSub ? `Items subtotal: ${formatMoney(result.bill.subtotalCents)}` : '';
+    renderResults(result);
+  } catch (err) {
+    console.error(err);
+    try { renderFailure(); } catch (err2) { console.error(err2); }
+  }
 }
 
 /* ---------- events ---------- */
