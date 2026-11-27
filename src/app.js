@@ -181,11 +181,13 @@ function fillSelect(sel, entries, selected) { // entries: [value, text]
 }
 function syncPayers() {
   const parsed = parsePeopleCount(state.even.people, LIMITS.EVEN_MAX_PEOPLE);
-  const n = parsed.status === 'ok' ? parsed.value : 0;
-  if (state.even.payer !== null && state.even.payer >= n) state.even.payer = null;
+  const valid = parsed.status === 'ok';
+  const n = valid ? parsed.value : 0;
+  // S-7.8: while the count is empty/invalid the remembered payer is kept; only a valid count that no longer includes them clears it (S-7.5).
+  if (valid && state.even.payer !== null && state.even.payer >= n) state.even.payer = null;
   const evenSel = $('even-payer');
   fillSelect(evenSel, Array.from({ length: n }, (_, i) => [String(i), `Person ${i + 1}`]),
-    state.even.payer === null ? '' : String(state.even.payer));
+    valid && state.even.payer !== null ? String(state.even.payer) : '');
   evenSel.disabled = n === 0;
 
   const { people } = state.item;
@@ -279,7 +281,8 @@ function compute() {
   if (state.tab === 'even') {
     return calculateEven({
       subtotalText: state.even.subtotal, taxText: state.tax, tip,
-      peopleText: state.even.people, payerIndex: state.even.payer,
+      peopleText: state.even.people,
+      payerIndex: parsePeopleCount(state.even.people, LIMITS.EVEN_MAX_PEOPLE).status === 'ok' ? state.even.payer : null,
     });
   }
   return calculateItemized({
@@ -301,10 +304,10 @@ function renderFailure() {
   renderResults({ status: 'error', hint: INTERNAL_ERROR_MESSAGE, errors: {}, bill: null, shares: null, summary: null });
 }
 function update() {
-  syncLabels();
-  syncPayers();
-  $('custom-tip-wrap').hidden = state.tipChoice !== 'custom';
   try {
+    syncLabels();
+    syncPayers();
+    $('custom-tip-wrap').hidden = state.tipChoice !== 'custom';
     const result = compute();
     applyErrors(result.errors || {});
     const sub = $('items-subtotal');
