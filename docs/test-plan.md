@@ -13,12 +13,12 @@ http://localhost:3000.
 | Field | Value |
 |-------|-------|
 | Date | 2026-11-28 |
-| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI (colours are read after the 150 ms style transition settles). NF-3, NF-4 and NF-6 were done interactively (real key presses, screenshots, network log, contrast ratios computed from the theme colours). The full plan was re-run on the redesigned UI. |
+| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI (colours are read with the 150 ms style transition switched off on the compared fields, so a background pane cannot leave them mid-fade). NF-3, NF-4 and NF-6 were done interactively (real key presses, screenshots, network log, contrast ratios computed from the theme colours). The full plan was re-run on the redesigned UI. |
 | Browser + version | Claude desktop app built-in browser (Chromium engine, Chrome/156) |
 | OS | macOS (Darwin 27.2) |
 | Viewport | 1024 px desktop; 375 px and 320 px for NF-1, NF-2, NF-3 and E-19; light and dark colour schemes |
 
-**Outcome:** 149 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
+**Outcome:** 153 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
 first run and passed after a fix: see **Defects found** below. All rows were re-run on the
 final code after the fixes.
 
@@ -130,6 +130,7 @@ Unless stated, S-3 rows use the Split evenly tab, people `1`, tip "No tip", Tax 
 | S-3.11d | Choose tip "Custom". Look at the Custom tip field. | The field shows a `%` sign at the end. | `%` shown | **Pass** |
 | S-3.12 | Inspect Subtotal's `aria-describedby`: when empty, after typing `abc`, after fixing to `20.00`. Inspect the Tip group. | Hint id only, then hint + error ids, then hint id only. The Tip group references the tip hint. | `hint-even-subtotal`, then `hint-even-subtotal err-even-subtotal`, then `hint-even-subtotal`; Tip group references `hint-tip` | **Pass** |
 | S-3.13 | Subtotal `$12.50` (typing `$` although the field shows one), people `1`, "No tip". | Accepted, no error. Person 1 owes $12.50. | No error; Subtotal $12.50; Person 1 $12.50 | **Pass** |
+| S-3.14 | Split by item with S-4.1 data (result shown). Simulate an internal failure (the runner makes the `BigInt` function throw inside the page), then change Tax to `5.00`. Restore it and change Tax to `4.00`. | Results show "Something went wrong working out this split. Your entries are kept. Try changing a value."; no table or summary; every input keeps its value; the page does not crash. After restoring: the normal S-4.1 result comes back. | During the simulated failure: the exact message shown; no rows or summary; tax "5.00", people Ali, Sara and 2 items kept; no exception escaped. After restoring: normal S-4.1 result | **Pass** |
 
 ## S-4: Split by item, including shared items
 
@@ -166,8 +167,11 @@ with two people with blank names and no items. Use Add person and Add item as ne
 | S-5.1 | Split evenly: Subtotal `80.00`, Tax `6.40`, tip "18%", people `4`. Also repeat on "Split by item" with S-4.1 data. | Even: Subtotal $80.00, Tax $6.40, Tip (18%) $14.40, Bill total $100.80. Item (S-4.1): Subtotal $40.00, Tax $4.00, Tip (0%) $0.00, Bill total $44.00. | Even: Subtotal $80.00, Tax $6.40, Tip (18%) $14.40, Bill total $100.80. Item: $40.00, $4.00, Tip (0%) $0.00, $44.00 | **Pass** |
 | S-5.2 | Split by item, S-4.3 data (Ali, Sara, Omar; Wine 20.00 Ali+Sara; Soda 5.00 Omar; tip "20%", no tax). Read each row of the table. | Columns Person, Items, Tax, Tip, Total. Ali $10.00 / $0.00 / $2.00 / $12.00. Sara $10.00 / $0.00 / $2.00 / $12.00. Omar $5.00 / $0.00 / $1.00 / $6.00. Each row total equals items + tax + tip. | Header Person/Items/Tax/Tip/Total; rows as expected; every row items + tax + tip = total | **Pass** |
 | S-5.3 | Split by item, S-4.4 data (Pizza 20.00 Ali+Sara; tax 2.00; 18%). Read the "Total" row at the bottom of the table. | Rows: Ali $10.00 / $1.00 / $1.80 / $12.80, Sara $10.00 / $1.00 / $1.80 / $12.80, Omar $0.00 / $0.00 / $0.00 / $0.00. Total row: $20.00 / $2.00 / $3.60 / $25.60. Items column equals subtotal, tax column equals tax, tip column equals tip, total column equals bill total. | Rows as expected; Total row $20.00 / $2.00 / $3.60 / $25.60 | **Pass** |
-| S-5.4 | Split by item: Ali, Sara, Omar. One item `10.00` Shared by all three. Tax `1.00`, tip "No tip". | Items: $3.34 / $3.33 / $3.33. Tax: $0.34 / $0.33 / $0.33. Totals: $3.68 / $3.66 / $3.66. Totals add up to $11.00. | Items $3.34/$3.33/$3.33; tax $0.34/$0.33/$0.33; totals $3.68/$3.66/$3.66; Total $11.00 | **Pass** |
+| S-5.4 | Split by item: Ali, Sara, Omar. One item `10.00` Shared by all three. Tax `1.00`, tip "No tip". | Totals $3.67 / $3.67 / $3.66 (add up to $11.00). Ali $3.34 + $0.33, Sara $3.33 + $0.34, Omar $3.33 + $0.33. Items column $10.00, tax column $1.00. (Changed by the R-4 decision: the old rule gave $3.68 / $3.66 / $3.66.) | Ali $3.34 / $0.33 / $3.67; Sara $3.33 / $0.34 / $3.67; Omar $3.33 / $0.33 / $3.66; Total $10.00 / $1.00 / $11.00 | **Pass** |
 | S-5.5 | S-1.3 data on Split evenly; then S-4.4 data on Split by item. | Even: "Shares add up to the bill total: $100.80". Item: "Shares add up to the bill total: $25.60". Each equals the Bill total shown. | "…: $100.80" (even) and "…: $25.60" (item) | **Pass** |
+| S-5.6 | Split by item: Ali, Sara, Omar. One item `10.00` Shared by all three. Tax `1.00`, tip "20%". | Bill total $13.00. Ali $3.34 / $0.34 / $0.66 / $4.34; Sara $3.33 / $0.33 / $0.67 / $4.33; Omar $3.33 / $0.33 / $0.67 / $4.33. | Bill total $13.00; Ali $3.34 / $0.34 / $0.66 / $4.34; Sara $3.33 / $0.33 / $0.67 / $4.33; Omar $3.33 / $0.33 / $0.67 / $4.33 | **Pass** |
+| S-5.7 | Split by item: Ali, Sara, Omar. "Margherita pizza" `18.50` Ali + Sara; "Caesar salad" `12.00` Omar; "Lemonade jug" `9.00` all three. Tax `3.55`, tip "18%". | Bill total $50.16. Every total within 1¢ of exact ($15.5557 / $15.5557 / $19.0481): Ali $12.25 / $1.11 / $2.20 / $15.56; Sara $12.25 / $1.10 / $2.21 / $15.56; Omar $15.00 / $1.34 / $2.70 / $19.04. | Bill total $50.16; Ali $12.25 / $1.11 / $2.20 / $15.56; Sara $12.25 / $1.10 / $2.21 / $15.56; Omar $15.00 / $1.34 / $2.70 / $19.04 | **Pass** |
+| S-5.8 | Split by item: Ali, Sara, Omar, Lena. "Item 1" `22.14` Omar + Lena; "Item 2" `1.21` Ali + Sara + Lena; "Item 3" `36.80` Sara. Tax `4.33`, tip "15%". (Regression: this bill crashed the first version of the new rounding.) | Bill total $73.50. Ali $0.41 / $0.03 / $0.06 / $0.50; Sara $37.20 / $2.68 / $5.58 / $45.46; Omar $11.07 / $0.80 / $1.66 / $13.53; Lena $11.47 / $0.82 / $1.72 / $14.01. The odd cent goes to Omar, not Sara (R-4 fallback). | Bill total $73.50; Ali $0.41 / $0.03 / $0.06 / $0.50; Sara $37.20 / $2.68 / $5.58 / $45.46; Omar $11.07 / $0.80 / $1.66 / $13.53; Lena $11.47 / $0.82 / $1.72 / $14.01 | **Pass** |
 
 ## S-6: "Who owes what" summary, ready to copy and send
 
@@ -336,14 +340,14 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 |---------|-----------|------|------|---------|
 | S-1 | 15 | 15 | 0 | 0 |
 | S-2 | 15 | 15 | 0 | 0 |
-| S-3 | 39 | 39 | 0 | 0 |
+| S-3 | 40 | 40 | 0 | 0 |
 | S-4 | 20 | 20 | 0 | 0 |
-| S-5 | 5 | 5 | 0 | 0 |
+| S-5 | 8 | 8 | 0 | 0 |
 | S-6 | 11 | 11 | 0 | 0 |
 | S-7 | 9 | 9 | 0 | 0 |
 | Edge cases (E-) | 24 | 24 | 0 | 0 |
 | Non-functional (NF-) | 13 | 11 | 0 | 2 |
-| **All** | **151** | **149** | **0** | **2** |
+| **All** | **155** | **153** | **0** | **2** |
 
 ---
 
@@ -354,6 +358,8 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | D-0 | Exploratory check before this plan (375 px) | On "Split by item", the results table's Tip and Total columns were cut off and needed sideways scrolling. Total is the figure a Diner needs most. | Below 480 px the table stacks into one block per person (name + Total, then Items · Tax · Tip). | NF-1, E-19 Pass |
 | D-1 | S-7.3 (first run: Fail) | The payer row's text read "Person 1Paid the bill": no separator between the name and the badge, so screen readers and copy-paste run them together. | A space text node is added before the badge (`src/app.js`). | S-7.3 Pass |
 | D-2 | E-19 (first run: Fail) | At 375 px, a 30-character name with no spaces made the page 403 px wide. The "Shared by" checkbox label couldn't shrink or wrap. | `.check` can shrink, and its name text wraps with `overflow-wrap: anywhere` (`src/styles.css`). | E-19, NF-1, NF-2 Pass |
+| D-3 | Product owner's review of S-5.4 | On "Split by item", each part (items, tax, tip) was rounded separately, so the first person listed could collect a leftover cent from every part. Ali paid $3.68 for an exact share of $3.6667 (worst case found: 2.56¢ over). This contradicted R-4 and the Diner's "never pays more than a fair share". | R-4 now rounds each person's **total**, and R-4a breaks totals down with a controlled rounding. S-5.4 values changed; S-5.6 and S-5.7 added. | S-5.4, S-5.6, S-5.7 Pass |
+| D-4 | Unit tests (RANDOM-ITEMIZED) on the first D-3 fix | The first totals-first version threw "could not place every cent" on about 0.4% of realistic bills. Strict first-listed totals can make the breakdown impossible, so the original R-4a claim "this always succeeds" was wrong. | The odd cent goes to the next person who can take it (lexicographic controlled rounding with a max-flow feasibility check). Calculators never throw (R-8), and the UI shows a message on any internal failure. The crashing bill is regression S-5.8. | S-5.8, S-3.14 Pass; 0 failures in 100,000 realistic bills; matches two independent brute-force references |
 
 ## What could not be checked
 
