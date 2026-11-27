@@ -10,7 +10,7 @@ names its role ([app-roles.md](app-roles.md)).
 | S-3 | Payer | J-1      | Clear messages for invalid amounts | _pending verification_ |
 | S-4 | Diner | J-4      | Split by item, including shared items | _pending verification_ |
 | S-5 | Diner | J-5      | See how each share was worked out | _pending verification_ |
-| S-6 | Payer | J-3      | Copy a summary to send to the group | _pending verification_ |
+| S-6 | Payer | J-3      | "Who owes what" summary, ready to copy and send | _pending verification_ |
 | S-7 | Payer | J-3      | Say who paid, so the summary reads "owes Ali" | Not implemented |
 | S-8 | Payer | J-1      | Keep my entries if the page reloads | Not implemented |
 | S-9 | Diner | J-5      | See which items make up my share | Not implemented |
@@ -33,7 +33,13 @@ These rules are referenced by the acceptance criteria below.
 - **R-5 Results update as you type.** There is no Calculate button. If any input is invalid,
   no shares are shown, so a result never appears next to an error.
 - **R-6 Limits.** Any single amount (subtotal, tax, item price) can be at most $1,000,000.00.
-  Up to 50 people and up to 100 items.
+  "Split evenly" allows 1 to 50 people. "Split by item" allows 1 to 20 people and up to
+  100 items.
+- **R-7 Two tabs, one bill.** The app has two tabs: **Split evenly** (selected when the app
+  opens) and **Split by item**. Both describe the same bill, so the tax and tip are shared
+  between the tabs. Everything else (the subtotal and number of people in "Split evenly", the
+  people and items in "Split by item") belongs to its own tab and is kept when you switch
+  away and back. The results always show the tab that is currently selected.
 
 ---
 
@@ -44,7 +50,7 @@ These rules are referenced by the acceptance criteria below.
 > As a Payer, I want to enter the subtotal, tax, tip and number of people and see an equal
 > share for each person, so that I can settle a simple meal in seconds.
 
-Acceptance criteria (the "Split evenly" mode, which is selected when the app opens):
+Acceptance criteria (the "Split evenly" tab, which is selected when the app opens):
 
 1. Given subtotal `100.00`, tax empty, tip "No tip" and people `4`, then Person 1 to
    Person 4 each owe **$25.00** and the bill total is **$100.00**.
@@ -79,7 +85,7 @@ Acceptance criteria (the "Split evenly" mode, which is selected when the app ope
 > As a Payer, I want to add a tip as a percentage, either a common one or my own, so that the
 > amount I collect covers the tip I left as well as the meal.
 
-Acceptance criteria (both modes):
+Acceptance criteria (both tabs):
 
 1. Given the app has just opened, then the tip choices are No tip, 15%, 18%, 20% and
    Custom, and **18%** is selected.
@@ -142,8 +148,9 @@ These rules apply to every money field: the subtotal, the tax, and each item pri
 > As a Diner, I want each person to pay for the items they had, with shared items split only
 > among the people who shared them, so that I don't pay for other people's orders.
 
-Acceptance criteria (the "Split by item" mode). In this mode the subtotal is the sum of the
-item prices, and tax and tip are shared in proportion to each person's items:
+Acceptance criteria (the "Split by item" tab). In this tab the subtotal is the sum of the
+item prices, and tax and tip are shared in proportion to each person's items. The tab starts
+with two people, whose names are blank, and no items:
 
 1. Given people Ali and Sara, item Burger `30.00` for Ali, item Salad `10.00` for Sara,
    tax `4.00` and tip "No tip", then Ali owes **$33.00** (items $30.00 + tax $3.00) and Sara
@@ -167,8 +174,8 @@ item prices, and tax and tip are shared in proportion to each person's items:
    where N is their position in the list.
 10. Given only Omar was chosen for Pizza, when I remove Omar, then Pizza shows
     "Choose who shared this item."
-11. Given there is only one person, then I can't remove them. Given there are 50 people,
-    then I can't add another, and I see "Up to 50 people can share a bill." Given there are
+11. Given there is only one person, then I can't remove them. Given there are 20 people,
+    then I can't add another, and I see "Up to 20 people can split by item." Given there are
     100 items, then I can't add another, and I see "Up to 100 items."
 12. Given items that add up to more than $1,000,000.00, then I see
     "Items add up to more than $1,000,000.00." and no shares are shown.
@@ -176,9 +183,13 @@ item prices, and tax and tip are shared in proportion to each person's items:
     "Tax can't be more than the subtotal."
 14. Given no items have been added yet, then the results area says
     "Add at least one item to see each share."
-15. Given I entered tax `8.00` and tip "20%" in "Split evenly", when I switch to
-    "Split by item", then tax and tip keep those values. When I switch back, the subtotal and
-    number of people I entered before are still there.
+15. Given I entered subtotal `50.00`, people `3`, tax `8.00` and tip "20%" on the
+    "Split evenly" tab, when I select the "Split by item" tab, then tax is still `8.00` and
+    tip is still "20%" (R-7). When I select "Split evenly" again, subtotal `50.00` and people
+    `3` are still there.
+16. Given people and items entered on the "Split by item" tab, when I select "Split evenly"
+    and then "Split by item" again, then the same people, items and choices of who shared
+    each item are still there.
 
 ---
 
@@ -205,37 +216,42 @@ item prices, and tax and tip are shared in proportion to each person's items:
 
 ---
 
-## S-6: Copy a summary to send to the group
+## S-6: "Who owes what" summary, ready to copy and send
 
 **Serves J-3 · Role: Payer · Status: _pending verification_**
 
-> As a Payer, I want to copy a plain-text summary of who owes what, so that I can paste it
-> into the group chat instead of messaging each person.
+> As a Payer, I want a short "Who owes what" summary at the end of the results that I can
+> copy in one go, so that I can paste it into the group chat instead of messaging each person.
 
-1. Given the valid "Split evenly" result from S-1 criterion 3, when I press "Copy summary",
-   then the clipboard contains exactly:
+1. Given a valid result on either tab, then the results end with a section headed
+   "Who owes what". It shows the summary text, one line per person in list order, and a
+   "Copy summary" button below it.
+2. Given the valid "Split evenly" result from S-1 criterion 3, then the summary reads exactly
+   as follows, and when I press "Copy summary" the clipboard contains exactly the same text:
    ```
    Bill total: $100.80
    Subtotal $80.00 + tax $6.40 + tip $14.40 (18%)
-   Person 1: $25.20
-   Person 2: $25.20
-   Person 3: $25.20
-   Person 4: $25.20
+   Person 1 owes $25.20
+   Person 2 owes $25.20
+   Person 3 owes $25.20
+   Person 4 owes $25.20
    ```
-2. Given the valid "Split by item" result from S-4 criterion 1, when I press "Copy summary",
-   then the clipboard contains exactly:
+3. Given the valid "Split by item" result from S-4 criterion 1, then the summary reads
+   exactly as follows, and the clipboard receives the same text:
    ```
    Bill total: $44.00
    Subtotal $40.00 + tax $4.00 + tip $0.00 (0%)
-   Ali: $33.00 (items $30.00, tax $3.00, tip $0.00)
-   Sara: $11.00 (items $10.00, tax $1.00, tip $0.00)
+   Ali owes $33.00 (items $30.00, tax $3.00, tip $0.00)
+   Sara owes $11.00 (items $10.00, tax $1.00, tip $0.00)
    ```
-3. Given the copy succeeded, then I see "Copied to clipboard" next to the button.
-4. Given the browser blocks clipboard access, when I press "Copy summary", then the summary
-   appears in a read-only text box with the message
-   "Couldn't copy automatically. Select the text below and copy it."
-5. Given no valid result (an error, or required fields still empty), then the "Copy summary"
-   button is disabled.
+4. Given the summary is shown, when I change any input to another valid value, then the
+   summary updates at once to match the new shares.
+5. Given the copy succeeded, then I see "Copied to clipboard" next to the button.
+6. Given the browser blocks clipboard access, when I press "Copy summary", then I see the
+   message "Couldn't copy automatically. Select the text above and copy it.", and the summary
+   text stays visible so I can select it.
+7. Given no valid result (an error, or required fields still empty), then the
+   "Who owes what" section is not shown.
 
 ---
 
