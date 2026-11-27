@@ -37,6 +37,7 @@ export const MESSAGES = {
   hintNoItems: 'Add at least one item to see each share.',
   hintItemPrice: 'Enter a price for each item to see each share.',
   hintFix: 'Fix the highlighted fields to see the split.',
+  internalError: 'Something went wrong working out this split. Your entries are kept. Try changing a value.',
 };
 
 const EMPTY = { status: 'empty' };
@@ -133,6 +134,7 @@ export function formatPercent(bp) {
 // ---------------------------------------------------------------- helpers
 
 function parseTip(tip, errors) {
+  if (tip === null) throw new Error('tip is null');
   const choice = tip ? tip.choice : DEFAULT_TIP_PERCENT;
   if (choice === 'custom') {
     const r = parseTipPercent(tip.customText);
@@ -179,7 +181,7 @@ function buildSummary(bill, shares, itemized) {
 
 // ------------------------------------------------------------ calculateEven
 
-export function calculateEven(input) {
+function calculateEvenInner(input) {
   const errors = {};
   const sub = parseMoney(input.subtotalText);
   const tax = parseMoney(input.taxText);
@@ -238,10 +240,122 @@ function gcd(a, b) {
   return a;
 }
 
-export function calculateItemized(input) {
+// R-4 + R-4a: one lexicographic controlled rounding of the parts x people matrix.
+// Variables are decided in order (totals' +1 by person, then cells by part, person);
+// each is set to 1 when a feasibility oracle (max-flow with person bounds) says a
+// valid completion still exists. Returns { totals, cells: [part][person] }.
+function roundAll(amounts, weights, totalAmount) {
+  const sumW = weights.reduce((a, w) => a + w, 0n);
+  const n = weights.length;
+  const nParts = amounts.length;
+  const T = BigInt(totalAmount);
+  const cellFloor = amounts.map((a) => weights.map((w) => Number((BigInt(a) * w) / sumW)));
+  const cellElig = amounts.map((a) => weights.map((w) => (BigInt(a) * w) % sumW !== 0n));
+  const totFloor = weights.map((w) => Number((T * w) / sumW));
+  const totElig = weights.map((w) => (T * w) % sumW !== 0n);
+  const k = amounts.map((a, c) => a - cellFloor[c].reduce((x, y) => x + y, 0));
+  const base = weights.map((_, p) => {
+    let r = totFloor[p];
+    for (let c = 0; c < nParts; c++) r -= cellFloor[c][p];
+    return r;
+  });
+  // State: 0 = no, 1 = yes, 2 = undecided (only for eligible variables).
+  const totState = weights.map((_, p) => (totElig[p] ? 2 : 0));
+  const cellState = amounts.map((_, c) => weights.map((_, p) => (cellElig[c][p] ? 2 : 0)));
+
+  const feasible = () => {
+    const supply = k.slice();
+    const lo = new Array(n);
+    const hi = new Array(n);
+    for (let p = 0; p < n; p++) {
+      let r = base[p] + (totState[p] === 1 ? 1 : 0);
+      for (let c = 0; c < nParts; c++) {
+        if (cellState[c][p] === 1) {
+          r -= 1;
+        }
+      }
+      lo[p] = r;
+      hi[p] = totState[p] === 2 ? r + 1 : r;
+      if (totState[p] === 2 && lo[p] < 0) lo[p] = 0;
+      if (hi[p] < 0 || lo[p] < 0) return false;
+    }
+    let need = 0;
+    for (let c = 0; c < nParts; c++) {
+      for (let p = 0; p < n; p++) if (cellState[c][p] === 1) supply[c] -= 1;
+      if (supply[c] < 0) return false;
+      need += supply[c];
+    }
+    const flow = amounts.map(() => new Array(n).fill(false));
+    const load = new Array(n).fill(0);
+    const left = supply.slice();
+    let cap = lo;
+    let visited;
+    const augment = (c) => {
+      for (let p = 0; p < n; p++) {
+        if (cellState[c][p] !== 2 || flow[c][p] || visited[p]) continue;
+        visited[p] = true;
+        if (load[p] < cap[p]) {
+          load[p] += 1;
+          flow[c][p] = true;
+          return true;
+        }
+        for (let c2 = 0; c2 < nParts; c2++) {
+          if (c2 !== c && flow[c2][p] && augment(c2)) {
+            flow[c2][p] = false;
+            flow[c][p] = true;
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+    const run = () => {
+      let progress = true;
+      while (progress) {
+        progress = false;
+        for (let c = 0; c < nParts; c++) {
+          while (left[c] > 0) {
+            visited = new Array(n).fill(false);
+            if (!augment(c)) break;
+            left[c] -= 1;
+            progress = true;
+          }
+        }
+      }
+    };
+    run();
+    let sumLo = 0;
+    for (let p = 0; p < n; p++) {
+      if (load[p] < lo[p]) return false;
+      sumLo += lo[p];
+    }
+    if (sumLo > need) return false;
+    cap = hi;
+    run();
+    return left.every((x) => x === 0) && load.every((l, p) => l >= lo[p]);
+  };
+
+  if (!feasible()) throw new Error('Rounding infeasible');
+  const decide = (state, i, j) => {
+    const arr = j === undefined ? state : state[i];
+    const idx = j === undefined ? i : j;
+    if (arr[idx] !== 2) return;
+    arr[idx] = 1;
+    if (!feasible()) arr[idx] = 0;
+  };
+  for (let p = 0; p < n; p++) decide(totState, p);
+  for (let c = 0; c < nParts; c++) for (let p = 0; p < n; p++) decide(cellState, c, p);
+  return {
+    totals: totFloor.map((f, p) => f + (totState[p] === 1 ? 1 : 0)),
+    cells: cellFloor.map((row, c) => row.map((f, p) => f + (cellState[c][p] === 1 ? 1 : 0))),
+  };
+}
+
+function calculateItemizedInner(input) {
   const errors = {};
-  const people = input.people ?? [];
-  const items = input.items ?? [];
+  const people = input.people === undefined ? [] : input.people;
+  const items = input.items === undefined ? [] : input.items;
+  if (!Array.isArray(people) || !Array.isArray(items)) throw new Error('people and items must be arrays');
   const tax = parseMoney(input.taxText);
   const tipBp = parseTip(input.tip, errors);
   if (tax.status === 'error') errors.tax = tax.message;
@@ -275,7 +389,7 @@ export function calculateItemized(input) {
       allPricesValid = false;
       continue;
     }
-    const sharedBy = [...new Set((it.sharedBy ?? []).filter((id) => personIds.has(id)))];
+    const sharedBy = [...new Set((it.sharedBy === undefined ? [] : it.sharedBy).filter((id) => personIds.has(id)))];
     if (sharedBy.length === 0) errors[`sharedBy:${it.id}`] = MESSAGES.itemUnassigned;
     if (r.status === 'error') {
       errors[`price:${it.id}`] = r.message;
@@ -316,9 +430,9 @@ export function calculateItemized(input) {
     for (const id of it.sharedBy) weights[idx.get(id)] += part;
   }
 
-  const itemsShares = distribute(subtotal, weights);
-  const taxShares = distribute(taxCents, weights);
-  const tipShares = distribute(tip, weights);
+  const rounded = roundAll([subtotal, taxCents, tip], weights, total);
+  const totals = rounded.totals;
+  const [itemsShares, taxShares, tipShares] = rounded.cells;
   const payerIdx = people.findIndex((p) => p.id === input.payerId);
   const shares = people.map((p, i) => ({
     key: p.id,
@@ -326,7 +440,7 @@ export function calculateItemized(input) {
     itemsCents: itemsShares[i],
     taxCents: taxShares[i],
     tipCents: tipShares[i],
-    totalCents: itemsShares[i] + taxShares[i] + tipShares[i],
+    totalCents: totals[i],
     isPayer: input.payerId != null && i === payerIdx,
   }));
   const bill = { subtotalCents: subtotal, taxCents, tipBp, tipCents: tip, totalCents: total };
@@ -338,4 +452,21 @@ export function calculateItemized(input) {
     shares,
     summary: buildSummary(bill, shares, true),
   };
+}
+
+// R-8: the calculators never throw.
+function guarded(fn, input) {
+  try {
+    return fn(input);
+  } catch {
+    return result('error', MESSAGES.internalError, {});
+  }
+}
+
+export function calculateEven(input) {
+  return guarded(calculateEvenInner, input);
+}
+
+export function calculateItemized(input) {
+  return guarded(calculateItemizedInner, input);
 }
