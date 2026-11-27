@@ -138,10 +138,16 @@ input[type="text"]:focus-visible, select:focus-visible { outline-offset: 1px; }
 .mini > .btn.danger { margin-top: 8px; margin-left: -12px; }
 .add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
 .note { color: var(--muted); font-size: .9rem; }
+.note:empty { display: none; }
+/* empty list takes no space; heading's own 12px margin is then the only gap above the button */
+.stack:empty { display: none; }
+.stack:empty + .add-row { margin-top: 0; }
+/* clear gap between a button row and the next field (e.g. "Who paid?") */
+.panel .add-row ~ .field { margin-top: 20px; }
 .item-fields { display: grid; gap: 12px; grid-template-columns: 1fr; margin-bottom: 12px; }
 @media (min-width: 560px) { .item-fields { grid-template-columns: 2fr 1fr; } }
 .item-fields .field { margin: 0; }
-.items-subtotal { margin: 12px 0; font-weight: 700; }
+.items-subtotal { margin: 12px 0 0; font-weight: 700; }
 
 /* chips: native input stays focusable, stretched invisibly over the chip */
 .checks, .radios { display: flex; flex-wrap: wrap; gap: 8px; }
