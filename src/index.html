@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Bill Splitter</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="app-header">
+      <h1>Bill Splitter</h1>
+      <p class="lead">Work out who owes what after a group meal.</p>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Split method">
+      <button type="button" role="tab" id="tab-even" class="tab" aria-selected="true" aria-controls="panel-even" tabindex="0">Split evenly</button>
+      <button type="button" role="tab" id="tab-item" class="tab" aria-selected="false" aria-controls="panel-item" tabindex="-1">Split by item</button>
+    </div>
+
+    <section role="tabpanel" id="panel-even" class="card panel" aria-labelledby="tab-even">
+      <div class="field">
+        <label for="even-subtotal">Subtotal (before tax)</label>
+        <input type="text" id="even-subtotal" data-role="even-subtotal" inputmode="decimal" autocomplete="off">
+        <p class="error" id="err-even-subtotal" hidden></p>
+      </div>
+      <div class="field">
+        <label for="even-people">Number of people</label>
+        <input type="text" id="even-people" data-role="even-people" inputmode="numeric" autocomplete="off">
+        <p class="error" id="err-even-people" hidden></p>
+      </div>
+      <div class="field">
+        <label for="even-payer">Who paid?</label>
+        <select id="even-payer" data-role="even-payer"><option value="">Not chosen</option></select>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-item" class="card panel" aria-labelledby="tab-item" hidden>
+      <h2 class="sub-h">People</h2>
+      <div id="people-list" class="stack"></div>
+      <div class="add-row">
+        <button type="button" class="btn secondary" id="add-person" data-role="add-person">Add person</button>
+        <span class="note" id="people-max" hidden></span>
+      </div>
+      <p class="error" id="err-item-people" hidden></p>
+
+      <h2 class="sub-h">Items</h2>
+      <div id="items-list" class="stack"></div>
+      <div class="add-row">
+        <button type="button" class="btn secondary" id="add-item" data-role="add-item">Add item</button>
+        <span class="note" id="items-max" hidden></span>
+      </div>
+      <p class="error" id="err-item-items" hidden></p>
+      <p class="items-subtotal" id="items-subtotal" hidden></p>
+
+      <div class="field">
+        <label for="item-payer">Who paid?</label>
+        <select id="item-payer" data-role="item-payer"><option value="">Not chosen</option></select>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="tax-tip-h">
+      <div class="card-head">
+        <h2 id="tax-tip-h" class="sub-h">Tax and tip</h2>
+        <span class="chip">Applies to both tabs</span>
+      </div>
+      <div class="field">
+        <label for="tax">Tax</label>
+        <input type="text" id="tax" data-role="tax" inputmode="decimal" autocomplete="off">
+        <p class="error" id="err-tax" hidden></p>
+      </div>
+      <fieldset class="field tip-group">
+        <legend>Tip</legend>
+        <div class="radios" id="tip-radios"></div>
+        <div class="field custom-tip" id="custom-tip-wrap" hidden>
+          <label for="tip-custom">Custom tip (%)</label>
+          <input type="text" id="tip-custom" data-role="tip-custom" inputmode="decimal" autocomplete="off">
+          <p class="error" id="err-tip-custom" hidden></p>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="card" id="results" aria-live="polite" aria-labelledby="results-h">
+      <h2 id="results-h" class="sub-h">Results</h2>
+      <p id="hint" class="hint"></p>
+    </section>
+  </main>
+</body>
+</html>
