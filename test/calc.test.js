@@ -51,6 +51,36 @@ function itemized(spec) {
 const totalsOf = (r) => r.shares.map((s) => s.totalCents);
 const sum = (arr) => arr.reduce((a, b) => a + b, 0);
 
+// Independent reference for "Split by item" (BigInt). spec is the itemized() spec; bill is
+// r.bill (used only for the bill's tax/tip/total amounts). Person weights are exact:
+// w_p = sum(price_i * L / k_i), L = lcm(k_i). Totals follow R-4 applied to the total.
+function referenceItemized(spec, bill) {
+  const gcd = (a, b) => (b === 0n ? a : gcd(b, a % b));
+  const idxOf = (ref) => (typeof ref === 'number' ? ref : spec.people.indexOf(ref));
+  const parsed = spec.items.map(([, price, by]) => ({
+    cents: BigInt(Math.round(Number(price) * 100)),
+    by: by.map(idxOf),
+  }));
+  let L = 1n;
+  for (const it of parsed) {
+    const k = BigInt(it.by.length);
+    L = (L * k) / gcd(L, k);
+  }
+  const w = spec.people.map(() => 0n);
+  for (const it of parsed) for (const p of it.by) w[p] += it.cents * (L / BigInt(it.by.length));
+  const W = w.reduce((a, b) => a + b, 0n);
+  const T = BigInt(bill.totalCents);
+  const totals = w.map((x) => (T * x) / W);
+  let left = Number(T - totals.reduce((a, b) => a + b, 0n));
+  w.forEach((x, i) => {
+    if (left > 0 && (T * x) % W !== 0n) {
+      totals[i] += 1n;
+      left -= 1;
+    }
+  });
+  return { w, W, totals: totals.map(Number) };
+}
+
 function assertEmptyResult(r, status, hint) {
   assert.equal(r.status, status);
   assert.equal(r.hint, hint);
@@ -1010,15 +1040,92 @@ describe('S-5 see how each share was worked out', () => {
     assert.equal(sum(totalsOf(r)), r.bill.totalCents);
   });
 
-  test('S-5.4 Nachos $10 for three, tax $1.00: items 3.34/3.33/3.33, tax 0.34/0.33/0.33, totals 3.68/3.66/3.66', () => {
+  test('S-5.4 Nachos $10 for three, tax $1.00: totals 3.67/3.67/3.66; items 3.34/3.33/3.33, tax 0.33/0.34/0.33', () => {
     const three = ['Ali', 'Sara', 'Omar'];
     const r = itemized({ people: three, items: [['Nachos', '10.00', three]], tax: '1.00' });
     assertOk(r);
+    assert.deepEqual(totalsOf(r), [367, 367, 366]);
     assert.deepEqual(r.shares.map((s) => s.itemsCents), [334, 333, 333]);
-    assert.deepEqual(r.shares.map((s) => s.taxCents), [34, 33, 33]);
-    assert.deepEqual(totalsOf(r), [368, 366, 366]);
+    assert.deepEqual(r.shares.map((s) => s.taxCents), [33, 34, 33]);
     assert.equal(sum(totalsOf(r)), 1100);
     assert.equal(r.bill.totalCents, 1100);
+    assert.equal(sum(r.shares.map((s) => s.itemsCents)), 1000);
+    assert.equal(sum(r.shares.map((s) => s.taxCents)), 100);
+  });
+
+  test('S-5.6 Nachos $10 for three, tax $1.00, tip 20%: bill $13.00, totals 4.34/4.33/4.33, no one pays a cent over', () => {
+    const three = ['Ali', 'Sara', 'Omar'];
+    const r = itemized({ people: three, items: [['Nachos', '10.00', three]], tax: '1.00', tipVal: tip(20) });
+    assertOk(r);
+    assert.equal(r.bill.totalCents, 1300);
+    assert.deepEqual(totalsOf(r), [434, 433, 433]);
+    assert.deepEqual(r.shares.map((s) => [s.itemsCents, s.taxCents, s.tipCents]), [
+      [334, 34, 66],
+      [333, 33, 67],
+      [333, 33, 67],
+    ]);
+  });
+
+  test('S-5.7 each total is within one cent of exact and equals R-4 applied to totals', () => {
+    const scenarios = [
+      {
+        people: ['Ali', 'Sara', 'Omar'],
+        items: [['A', '10.00', [0, 1, 2]]],
+        tax: '1.00',
+        tipVal: tip(20),
+      },
+      {
+        people: ['Ali', 'Sara', 'Omar'],
+        items: [['Pizza', '18.50', [0, 1]], ['Salad', '12.00', [2]], ['Lemonade', '9.00', [0, 1, 2]]],
+        tax: '3.55',
+        tipVal: tip(18),
+      },
+      {
+        people: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+        items: [['X', '19.99', [0, 1, 2, 3, 4, 5, 6]], ['Y', '0.01', [3, 4]], ['Z', '33.33', [0, 6, 2]]],
+        tax: '5.55',
+        tipVal: tip('custom', '17.55'),
+      },
+      {
+        people: ['Ali', 'Sara', 'Omar'],
+        items: [['Pizza', '20.00', [0, 1]]],
+        tax: '2.00',
+        tipVal: tip(18),
+      },
+      {
+        people: ['Ali', 'Sara', 'Omar', 'Dev'],
+        items: [['A', '7.01', [0, 1, 2]], ['B', '3.33', [1, 3]], ['C', '0.07', [0, 1, 2, 3]]],
+        tax: '0.99',
+        tipVal: tip(15),
+      },
+    ];
+    for (const spec of scenarios) {
+      const r = itemized(spec);
+      assertOk(r);
+      const ref = referenceItemized(spec, r.bill);
+      const label = JSON.stringify(spec);
+      r.shares.forEach((s, i) => {
+        // |got - exact| <= 1 cent, as BigInt fractions: |got*W - total*w| <= W
+        const diff = BigInt(s.totalCents) * ref.W - BigInt(r.bill.totalCents) * ref.w[i];
+        assert.ok((diff < 0n ? -diff : diff) <= ref.W, `within one cent, person ${i}: ${label}`);
+      });
+      assert.deepEqual(totalsOf(r), ref.totals, `R-4 on totals: ${label}`);
+    }
+  });
+
+  test('R-4a breakdown: Pizza 18.50 (Ali+Sara), Salad 12.00 (Omar), Lemonade 9.00 (all), tax 3.55, tip 18%', () => {
+    const r = itemized({
+      people: ['Ali', 'Sara', 'Omar'],
+      items: [['Pizza', '18.50', [0, 1]], ['Salad', '12.00', [2]], ['Lemonade', '9.00', [0, 1, 2]]],
+      tax: '3.55',
+      tipVal: tip(18),
+    });
+    assertOk(r);
+    assert.equal(r.bill.totalCents, 5016);
+    assert.deepEqual(totalsOf(r), [1556, 1556, 1904]);
+    assert.deepEqual(r.shares.map((s) => s.itemsCents), [1225, 1225, 1500]);
+    assert.deepEqual(r.shares.map((s) => s.taxCents), [111, 110, 134]);
+    assert.deepEqual(r.shares.map((s) => s.tipCents), [220, 221, 270]);
   });
 
   test('S-5.5 shares add up to the bill total (even and itemized)', () => {
@@ -1456,5 +1563,112 @@ describe('invariants', () => {
       const max = Math.max(...totalsOf(r));
       assert.ok(max - min <= 1, `${JSON.stringify(sc)} shares differ by at most one cent`);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// New regression and never-throw tests (docs: S-5 criterion 8, S-3 criterion 14, R-4a, R-8)
+// ---------------------------------------------------------------------------
+
+describe('S-5.8 regression bill and S-3.14 never throw', () => {
+  test('S-5.8 regression: Ali/Sara/Omar/Lena, 22.14 + 1.21 + 36.80, tax 4.33, tip 15% gives ok (no throw) with the documented breakdown', () => {
+    let r;
+    assert.doesNotThrow(() => {
+      r = itemized({
+        people: ['Ali', 'Sara', 'Omar', 'Lena'],
+        items: [
+          ['Item 1', '22.14', ['Omar', 'Lena']],
+          ['Item 2', '1.21', ['Ali', 'Sara', 'Lena']],
+          ['Item 3', '36.80', ['Sara']],
+        ],
+        tax: '4.33',
+        tipVal: tip(15),
+      });
+    });
+    assert.equal(r.status, 'ok');
+    assert.equal(r.hint, null);
+    assert.equal(r.bill.totalCents, 7350);
+    assert.deepEqual(totalsOf(r), [50, 4546, 1353, 1401]);
+    assert.deepEqual(r.shares.map((s) => s.itemsCents), [41, 3720, 1107, 1147]);
+    assert.deepEqual(r.shares.map((s) => s.taxCents), [3, 268, 80, 82]);
+    assert.deepEqual(r.shares.map((s) => s.tipCents), [6, 558, 166, 172]);
+  });
+
+  test('S-3.14 R-8: MESSAGES.internalError is the exact documented string', () => {
+    assert.equal(
+      M.internalError,
+      'Something went wrong working out this split. Your entries are kept. Try changing a value.',
+    );
+  });
+
+  const assertInternalError = (r, label) => {
+    assert.equal(r.status, 'error', label);
+    assert.equal(r.hint, M.internalError, label);
+    assert.equal(r.bill, null, label);
+    assert.equal(r.shares, null, label);
+    assert.equal(r.summary, null, label);
+  };
+
+  const okPeople = [{ id: 'a', name: 'Ali' }, { id: 'b', name: 'Sara' }];
+  const malformedItemized = {
+    'people: null': { taxText: '', tip: tip(0), people: null, items: [], payerId: null },
+    'items: null': { taxText: '', tip: tip(0), people: okPeople, items: null, payerId: null },
+    'a person object is null': {
+      taxText: '',
+      tip: tip(0),
+      people: [null, { id: 'b', name: 'Sara' }],
+      items: [{ id: 'i', name: 'X', priceText: '5.00', sharedBy: ['b'] }],
+      payerId: null,
+    },
+    'an item object is null': {
+      taxText: '',
+      tip: tip(0),
+      people: okPeople,
+      items: [null],
+      payerId: null,
+    },
+    'item sharedBy: null': {
+      taxText: '',
+      tip: tip(0),
+      people: okPeople,
+      items: [{ id: 'i', name: 'X', priceText: '5.00', sharedBy: null }],
+      payerId: null,
+    },
+    'tip: null': {
+      taxText: '',
+      tip: null,
+      people: okPeople,
+      items: [{ id: 'i', name: 'X', priceText: '5.00', sharedBy: ['a'] }],
+      payerId: null,
+    },
+    'whole input null': null,
+  };
+
+  for (const [label, input] of Object.entries(malformedItemized)) {
+    test(`S-3.14 R-8: calculateItemized with malformed input (${label}) returns the internal error and does not throw`, () => {
+      let r;
+      assert.doesNotThrow(() => {
+        r = calc.calculateItemized(input);
+      });
+      assertInternalError(r, label);
+      assert.deepEqual(r.errors, {}, label);
+    });
+  }
+
+  test('S-3.14 R-8: calculateEven(null) returns the internal error and does not throw', () => {
+    let r;
+    assert.doesNotThrow(() => {
+      r = calc.calculateEven(null);
+    });
+    assertInternalError(r, 'calculateEven(null)');
+    assert.deepEqual(r.errors, {});
+  });
+
+  test('S-3.14 R-8: calculateEven with a null tip returns the internal error and does not throw', () => {
+    let r;
+    assert.doesNotThrow(() => {
+      r = calc.calculateEven({ subtotalText: '10.00', taxText: '', tip: null, peopleText: '2', payerIndex: null });
+    });
+    assertInternalError(r, 'calculateEven tip null');
   });
 });
