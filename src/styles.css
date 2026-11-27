@@ -102,6 +102,9 @@ fieldset[aria-invalid="true"] { border: 2px solid var(--danger); border-radius: 
   margin: 0; font-weight: 400; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
 }
 .check input, .radio input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.check { min-width: 0; max-width: 100%; }
+.check span { min-width: 0; overflow-wrap: anywhere; }
+.check input { flex: none; }
 .items-subtotal { margin: 12px 0; font-weight: 600; }
 
 .tip-group legend { margin-bottom: 6px; }

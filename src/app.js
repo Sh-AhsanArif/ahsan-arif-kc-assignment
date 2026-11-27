@@ -219,7 +219,7 @@ function renderOk(result) {
   const tbody = el('tbody');
   for (const s of result.shares) {
     const who = el('th', { scope: 'row', text: s.name });
-    if (s.isPayer) who.append(el('span', { class: 'badge', text: 'Paid the bill' }));
+    if (s.isPayer) who.append(' ', el('span', { class: 'badge', text: 'Paid the bill' }));
     tbody.append(el('tr', {}, who, ...(itemized
       ? [num(formatMoney(s.itemsCents), 'Items'), num(formatMoney(s.taxCents), 'Tax'), num(formatMoney(s.tipCents), 'Tip'),
         num(formatMoney(s.totalCents), 'Total', 'col-total')]
