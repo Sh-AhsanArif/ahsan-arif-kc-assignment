@@ -175,9 +175,12 @@
   A('S-3.7', (h) => { h.even('50.00', '', '2', 0); return { pass: h.errs().length === 0 && h.has('Tax | $0.00', 'Bill total | $50.00') && eq(h.body(), ['Person 1 / $25.00', 'Person 2 / $25.00']) }; });
   A('S-3.8a', (h) => { h.even('20.00', '25.00', '2', 0); return { pass: eq(h.errs(), ["tax: Tax can't be more than the subtotal."]) && noShares(h) }; });
   A('S-3.8b', (h) => { h.even('20.00', '20.00', '2', 0); return { pass: h.errs().length === 0 && h.has('Bill total | $40.00') && eq(h.body(), ['Person 1 / $20.00', 'Person 2 / $20.00']) }; });
-  // The invalid style fades in over a short CSS transition, so read colours once it has settled.
-  const settle = () => new Promise((r) => setTimeout(r, 300));
-  const marked = (h, sel) => { const e = h.q(sel), ref = h.q('#even-people'); return e.getAttribute('aria-invalid') === 'true' && h.w.getComputedStyle(e).borderColor !== h.w.getComputedStyle(ref).borderColor; };
+  // The invalid style fades in over a short CSS transition, and a hidden or background browser
+  // pane may not advance it. To read the final style deterministically, switch the transition
+  // off on the two fields being compared before reading (the pass condition is unchanged).
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+  const finalStyle = (h, e) => { const prev = e.style.transition; e.style.transition = 'none'; const c = h.w.getComputedStyle(e).borderColor; e.style.transition = prev; return c; };
+  const marked = (h, sel) => { const e = h.q(sel), ref = h.q('#even-people'); return e.getAttribute('aria-invalid') === 'true' && finalStyle(h, e) !== finalStyle(h, ref); };
   const unmarked = (h, sel) => h.q(sel).getAttribute('aria-invalid') !== 'true';
   A('S-3.9a', async (h) => { h.even('100.00', '', '4', 0); const ok0 = h.body().length === 4; h.set('#even-subtotal', 'abc'); await settle(); const m = marked(h, '#even-subtotal'); return { actual: h.act() + ` · Subtotal aria-invalid + red border: ${m}`, pass: ok0 && m && eq(h.errs(), ['even-subtotal: ' + msgs.fmt]) && noShares(h) }; });
   A('S-3.9b', async (h) => { h.even('100.00', '', '4', 0); const ok0 = h.body().length === 4; h.set('#tax', 'abc'); await settle(); const m = marked(h, '#tax'); return { actual: h.act() + ` · Tax aria-invalid + red border: ${m}`, pass: ok0 && m && eq(h.errs(), ['tax: ' + msgs.fmt]) && noShares(h) }; });
@@ -211,6 +214,17 @@
     return { actual: `Subtotal describedby: empty=[${a}] error=[${b}] fixed=[${c}] (hint id ${hid}); tip group describedby includes tip hint: ${tipOk}`, pass: hid !== '(no id)' && eq(a, [hid]) && b.includes(hid) && b.includes('err-even-subtotal') && eq(c, [hid]) && tipOk };
   });
   A('S-3.13', (h) => { s3(h, '$12.50'); return { pass: h.errs().length === 0 && h.has('Subtotal | $12.50') && eq(h.body(), ['Person 1 / $12.50']) }; });
+  A('S-3.14', (h, w) => {
+    // Simulate an internal failure: make the BigInt function the calculation relies on throw.
+    const MSG = 'Something went wrong working out this split. Your entries are kept. Try changing a value.';
+    d41(h); const okBefore = eq(h.body(), R41);
+    const real = w.BigInt; w.BigInt = () => { throw new Error('simulated failure'); };
+    let threw = false; try { h.set('#tax', '5.00'); } catch { threw = true; }
+    const during = { hint: h.hint(), rows: h.body().length, summary: h.summary(), tax: h.q('#tax').value, names: h.pin().map((i) => i.value).join(','), items: h.rows().length };
+    w.BigInt = real; h.set('#tax', '4.00');
+    const after = eq(h.body(), R41);
+    return { actual: `During failure: hint "${during.hint}", rows ${during.rows}, summary ${during.summary === null ? 'none' : 'shown'}, inputs kept (tax "${during.tax}", people ${during.names}, ${during.items} items), page threw: ${threw}. After restoring and editing: normal result ${after}`, pass: okBefore && !threw && during.hint === MSG && during.rows === 0 && during.summary === null && during.tax === '5.00' && during.names === 'Ali,Sara' && during.items === 2 && after };
+  });
 
   // ---------------------------------------------------------------- S-4
   A('S-4.1', (h) => { d41(h); return { pass: eq(h.body(), R41) && h.has('Bill total | $44.00') }; });
@@ -239,7 +253,10 @@
   const rowsAdd = (h) => h.body().every((r) => { const c = r.split(' / ').slice(1).map((x) => Math.round(parseFloat(x.replace(/[$,]/g, '')) * 100)); return c[0] + c[1] + c[2] === c[3]; });
   A('S-5.2', (h) => { d43(h); const head = h.table()[0]; return { actual: `Header: ${head}. Rows: ${h.body().join('; ')}. Every row items+tax+tip = total: ${rowsAdd(h)}`, pass: head === 'Person / Items / Tax / Tip / Total' && eq(h.body(), R43) && rowsAdd(h) }; });
   A('S-5.3', (h) => { d44(h); return { pass: eq(h.body(), R44) }; });
-  A('S-5.4', (h) => { h.people(['Ali', 'Sara', 'Omar']); h.addItem('', '10.00', 'all'); h.set('#tax', '1.00'); h.tip(0); return { pass: eq(h.body(), ['Ali / $3.34 / $0.34 / $0.00 / $3.68', 'Sara / $3.33 / $0.33 / $0.00 / $3.66', 'Omar / $3.33 / $0.33 / $0.00 / $3.66', 'Total / $10.00 / $1.00 / $0.00 / $11.00']) }; });
+  A('S-5.4', (h) => { h.people(['Ali', 'Sara', 'Omar']); h.addItem('', '10.00', 'all'); h.set('#tax', '1.00'); h.tip(0); return { pass: eq(h.body(), ['Ali / $3.34 / $0.33 / $0.00 / $3.67', 'Sara / $3.33 / $0.34 / $0.00 / $3.67', 'Omar / $3.33 / $0.33 / $0.00 / $3.66', 'Total / $10.00 / $1.00 / $0.00 / $11.00']) }; });
+  A('S-5.6', (h) => { h.people(['Ali', 'Sara', 'Omar']); h.addItem('', '10.00', 'all'); h.set('#tax', '1.00'); h.tip(20); return { pass: h.has('Bill total | $13.00') && eq(h.body(), ['Ali / $3.34 / $0.34 / $0.66 / $4.34', 'Sara / $3.33 / $0.33 / $0.67 / $4.33', 'Omar / $3.33 / $0.33 / $0.67 / $4.33', 'Total / $10.00 / $1.00 / $2.00 / $13.00']) }; });
+  A('S-5.8', (h) => { h.people(['Ali', 'Sara', 'Omar', 'Lena']); h.addItem('Item 1', '22.14', ['Omar', 'Lena']); h.addItem('Item 2', '1.21', ['Ali', 'Sara', 'Lena']); h.addItem('Item 3', '36.80', ['Sara']); h.set('#tax', '4.33'); h.tip(15); return { pass: h.has('Bill total | $73.50') && eq(h.body(), ['Ali / $0.41 / $0.03 / $0.06 / $0.50', 'Sara / $37.20 / $2.68 / $5.58 / $45.46', 'Omar / $11.07 / $0.80 / $1.66 / $13.53', 'Lena / $11.47 / $0.82 / $1.72 / $14.01', 'Total / $60.15 / $4.33 / $9.02 / $73.50']) }; });
+  A('S-5.7', (h) => { h.people(['Ali', 'Sara', 'Omar']); h.addItem('Margherita pizza', '18.50', ['Ali', 'Sara']); h.addItem('Caesar salad', '12.00', ['Omar']); h.addItem('Lemonade jug', '9.00', 'all'); h.set('#tax', '3.55'); h.tip(18); return { pass: h.has('Bill total | $50.16') && eq(h.body(), ['Ali / $12.25 / $1.11 / $2.20 / $15.56', 'Sara / $12.25 / $1.10 / $2.21 / $15.56', 'Omar / $15.00 / $1.34 / $2.70 / $19.04', 'Total / $39.50 / $3.55 / $7.11 / $50.16']) }; });
   A('S-5.5', (h) => { h.even('80.00', '6.40', '4', 18); const a = sharesLine(h); d44(h); const b = sharesLine(h); return { actual: `Even: "${a}". Item: "${b}"`, pass: a === 'Shares add up to the bill total: $100.80' && b === 'Shares add up to the bill total: $25.60' }; });
 
   // ---------------------------------------------------------------- S-6
