@@ -11,7 +11,7 @@ names its role ([app-roles.md](app-roles.md)).
 | S-4 | Diner | J-4      | Split by item, including shared items | _pending verification_ |
 | S-5 | Diner | J-5      | See how each share was worked out | _pending verification_ |
 | S-6 | Payer | J-3      | "Who owes what" summary, ready to copy and send | _pending verification_ |
-| S-7 | Payer | J-3      | Say who paid, so the summary reads "owes Ali" | Not implemented |
+| S-7 | Payer | J-1, J-3 | Say who paid, so the summary reads "owes Ali" | _pending verification_ |
 | S-8 | Payer | J-1      | Keep my entries if the page reloads | Not implemented |
 | S-9 | Diner | J-5      | See which items make up my share | Not implemented |
 | S-10 | Payer | J-2     | Fill in items from a photo of the receipt | Not implemented |
@@ -163,8 +163,8 @@ with two people, whose names are blank, and no items:
 4. Given people Ali, Sara and Omar, item Pizza `20.00` shared by Ali and Sara, tax `2.00`
    and tip "18%", then Omar owes **$0.00**, with $0.00 for items, tax and tip. Ali and Sara
    each owe **$12.80**, and the bill total is **$25.60**.
-5. Given an item with no one chosen, then I see "Choose who shared this item." on that
-   item, and no shares are shown.
+5. Given an item with a price but no one chosen, then I see "Choose who shared this item."
+   on that item, and no shares are shown.
 6. Given an item price of `0`, then I see "Price must be more than $0.00." Other invalid
    prices show the messages from S-3.
 7. Given two people named `Ali` and ` ali ` (case and spaces differ), then I see
@@ -190,6 +190,8 @@ with two people, whose names are blank, and no items:
 16. Given people and items entered on the "Split by item" tab, when I select "Split evenly"
     and then "Split by item" again, then the same people, items and choices of who shared
     each item are still there.
+17. Given I have just added an item and not yet entered its price, then no error is shown on
+    that item, and the results area says "Enter a price for each item to see each share."
 
 ---
 
@@ -255,14 +257,52 @@ with two people, whose names are blank, and no items:
 
 ---
 
-## Not implemented (next candidates)
+## S-7: Say who paid
 
-### S-7: Say who paid
-
-**Serves J-3 · Role: Payer · Status: Not implemented**
+**Serves J-1 and J-3 · Role: Payer · Status: _pending verification_**
 
 > As a Payer, I want to mark which person paid, so that the summary reads "Sara owes Ali
-> $11.00" and my own share isn't listed as money to collect.
+> $11.00", my own share isn't listed as money to collect, and I can see the total I should
+> get back.
+
+Each tab has its own "Who paid?" choice, because the people differ between tabs. The
+choices are "Not chosen" followed by each person: Person 1 to Person N on "Split evenly", and
+each person's name (or "Person N" if blank) on "Split by item". "Not chosen" is selected
+when the app opens, and the summary is then exactly as in S-6.
+
+1. Given the valid "Split evenly" result from S-1 criterion 3 and "Who paid?" set to
+   Person 1, then the summary reads exactly:
+   ```
+   Bill total: $100.80
+   Subtotal $80.00 + tax $6.40 + tip $14.40 (18%)
+   Person 1 paid the bill.
+   Person 2 owes Person 1 $25.20
+   Person 3 owes Person 1 $25.20
+   Person 4 owes Person 1 $25.20
+   Person 1 gets back $75.60 in total.
+   ```
+2. Given the valid "Split by item" result from S-4 criterion 1 and "Who paid?" set to Ali,
+   then the summary reads exactly:
+   ```
+   Bill total: $44.00
+   Subtotal $40.00 + tax $4.00 + tip $0.00 (0%)
+   Ali paid the bill.
+   Sara owes Ali $11.00 (items $10.00, tax $1.00, tip $0.00)
+   Ali gets back $11.00 in total.
+   ```
+3. Given "Who paid?" is set, then the payer's row in the results is marked "Paid the bill",
+   and their own share is still shown, so the columns still add up to the bill (S-5).
+4. Given people `1` on "Split evenly" and "Who paid?" set to Person 1, then the summary's
+   last two lines are "Person 1 paid the bill." and "Nobody else owes anything."
+5. Given "Who paid?" is set to Person 4 on "Split evenly", when I change people to `3`, then
+   "Who paid?" goes back to "Not chosen".
+6. Given "Who paid?" is set to Omar on "Split by item", when I rename Omar to `Omar K`, then
+   "Who paid?" still selects him, now shown as "Omar K". When I remove Omar, then "Who paid?"
+   goes back to "Not chosen".
+7. Given "Who paid?" is set, when I change any amount, then the "owes" lines and the
+   "gets back" total update at once.
+
+## Not implemented (next candidates)
 
 ### S-8: Keep my entries if the page reloads
 
