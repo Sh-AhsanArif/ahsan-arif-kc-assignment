@@ -15,6 +15,8 @@
       <p class="lead">Work out who owes what after a group meal.</p>
     </header>
 
+    <div class="layout">
+    <div class="inputs-col">
     <div class="tabs" role="tablist" aria-label="Split method">
       <button type="button" role="tab" id="tab-even" class="tab" aria-selected="true" aria-controls="panel-even" tabindex="0">Split evenly</button>
       <button type="button" role="tab" id="tab-item" class="tab" aria-selected="false" aria-controls="panel-item" tabindex="-1">Split by item</button>
@@ -23,12 +25,14 @@
     <section role="tabpanel" id="panel-even" class="card panel" aria-labelledby="tab-even">
       <div class="field">
         <label for="even-subtotal">Subtotal (before tax)</label>
-        <input type="text" id="even-subtotal" data-role="even-subtotal" inputmode="decimal" autocomplete="off">
+        <div class="input-wrap money"><span class="adorn" aria-hidden="true">$</span><input type="text" id="even-subtotal" data-role="even-subtotal" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="hint-even-subtotal"></div>
+        <p class="field-hint" id="hint-even-subtotal">Before tax and tip, in dollars.</p>
         <p class="error" id="err-even-subtotal" hidden></p>
       </div>
       <div class="field">
         <label for="even-people">Number of people</label>
-        <input type="text" id="even-people" data-role="even-people" inputmode="numeric" autocomplete="off">
+        <input type="text" id="even-people" data-role="even-people" inputmode="numeric" autocomplete="off" aria-describedby="hint-even-people">
+        <p class="field-hint" id="hint-even-people">A whole number from 1 to 50.</p>
         <p class="error" id="err-even-people" hidden></p>
       </div>
       <div class="field">
@@ -49,7 +53,7 @@
       <h2 class="sub-h">Items</h2>
       <div id="items-list" class="stack"></div>
       <div class="add-row">
-        <button type="button" class="btn secondary" id="add-item" data-role="add-item">Add item</button>
+        <button type="button" class="btn primary" id="add-item" data-role="add-item">Add item</button>
         <span class="note" id="items-max" hidden></span>
       </div>
       <p class="error" id="err-item-items" hidden></p>
@@ -68,24 +72,30 @@
       </div>
       <div class="field">
         <label for="tax">Tax</label>
-        <input type="text" id="tax" data-role="tax" inputmode="decimal" autocomplete="off">
+        <div class="input-wrap money"><span class="adorn" aria-hidden="true">$</span><input type="text" id="tax" data-role="tax" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="hint-tax"></div>
+        <p class="field-hint" id="hint-tax">The tax amount in dollars from your receipt, not a percentage.</p>
         <p class="error" id="err-tax" hidden></p>
       </div>
-      <fieldset class="field tip-group">
+      <fieldset class="field tip-group" aria-describedby="hint-tip">
         <legend>Tip</legend>
+        <p class="field-hint" id="hint-tip">A percentage of the subtotal before tax.</p>
         <div class="radios" id="tip-radios"></div>
         <div class="field custom-tip" id="custom-tip-wrap" hidden>
           <label for="tip-custom">Custom tip (%)</label>
-          <input type="text" id="tip-custom" data-role="tip-custom" inputmode="decimal" autocomplete="off">
+          <div class="input-wrap pct"><input type="text" id="tip-custom" data-role="tip-custom" inputmode="decimal" autocomplete="off"><span class="adorn end" aria-hidden="true">%</span></div>
           <p class="error" id="err-tip-custom" hidden></p>
         </div>
       </fieldset>
     </section>
 
+    </div>
+    <div class="results-col">
     <section class="card" id="results" aria-live="polite" aria-labelledby="results-h">
       <h2 id="results-h" class="sub-h">Results</h2>
       <p id="hint" class="hint"></p>
     </section>
+    </div>
+    </div>
   </main>
 </body>
 </html>

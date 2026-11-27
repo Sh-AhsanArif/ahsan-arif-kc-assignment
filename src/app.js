@@ -32,8 +32,8 @@ const personName = (i) => state.item.people[i].name.trim() || `Person ${i + 1}`;
 
 /* ---------- error registry: one entry per field that can show an error ---------- */
 const fields = new Map(); // `${scope}|${key}` -> { scope, key, control, err }
-function register(scope, key, control, err) {
-  fields.set(`${scope}|${key}`, { scope, key, control, err });
+function register(scope, key, control, err, hint) {
+  fields.set(`${scope}|${key}`, { scope, key, control, err, hint });
 }
 function unregister(scope, key) { fields.delete(`${scope}|${key}`); }
 function makeErr(id) { return el('p', { class: 'error', id: `err-${id}`, hidden: true }); }
@@ -43,14 +43,15 @@ function setErr(f, msg) {
     f.err.hidden = false;
     if (f.control) {
       f.control.setAttribute('aria-invalid', 'true');
-      f.control.setAttribute('aria-describedby', f.err.id);
+      f.control.setAttribute('aria-describedby', [f.hint, f.err.id].filter(Boolean).join(' '));
     }
   } else {
     f.err.textContent = '';
     f.err.hidden = true;
     if (f.control) {
       f.control.removeAttribute('aria-invalid');
-      f.control.removeAttribute('aria-describedby');
+      if (f.hint) f.control.setAttribute('aria-describedby', f.hint);
+      else f.control.removeAttribute('aria-describedby');
     }
   }
 }
@@ -61,9 +62,9 @@ function applyErrors(errors) {
   }
 }
 
-register('even', 'subtotal', $('even-subtotal'), $('err-even-subtotal'));
-register('even', 'people', $('even-people'), $('err-even-people'));
-register('shared', 'tax', $('tax'), $('err-tax'));
+register('even', 'subtotal', $('even-subtotal'), $('err-even-subtotal'), 'hint-even-subtotal');
+register('even', 'people', $('even-people'), $('err-even-people'), 'hint-even-people');
+register('shared', 'tax', $('tax'), $('err-tax'), 'hint-tax');
 register('shared', 'tipCustom', $('tip-custom'), $('err-tip-custom'));
 register('item', 'people', null, $('err-item-people'));
 register('item', 'items', null, $('err-item-items'));
@@ -110,7 +111,7 @@ function addItem() {
   const it = { id: newId('i'), name: '', price: '', sharedBy: [] };
   state.item.items.push(it);
   const nameIn = el('input', { type: 'text', id: `iname-${it.id}`, 'data-role': 'i-name', 'data-id': it.id, autocomplete: 'off' });
-  const priceIn = el('input', { type: 'text', id: `iprice-${it.id}`, 'data-role': 'i-price', 'data-id': it.id, inputmode: 'decimal', autocomplete: 'off' });
+  const priceIn = el('input', { type: 'text', id: `iprice-${it.id}`, 'data-role': 'i-price', 'data-id': it.id, inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00' });
   const priceErr = makeErr(`iprice-${it.id}`);
   const sharedErr = makeErr(`ishared-${it.id}`);
   const checks = el('div', { class: 'checks', 'data-checks': it.id });
@@ -121,7 +122,8 @@ function addItem() {
   const row = el('fieldset', { class: 'mini', 'data-item-row': it.id }, legend,
     el('div', { class: 'item-fields' },
       el('div', { class: 'field' }, el('label', { for: nameIn.id, text: 'Name' }), nameIn),
-      el('div', { class: 'field' }, el('label', { for: priceIn.id, text: 'Price' }), priceIn, priceErr)),
+      el('div', { class: 'field' }, el('label', { for: priceIn.id, text: 'Price' }),
+        el('div', { class: 'input-wrap money' }, el('span', { class: 'adorn', 'aria-hidden': 'true', text: '$' }), priceIn), priceErr)),
     shared, remove);
   $('items-list').append(row);
   register('item', `price:${it.id}`, priceIn, priceErr);
