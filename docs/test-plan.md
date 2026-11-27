@@ -13,12 +13,12 @@ http://localhost:3000.
 | Field | Value |
 |-------|-------|
 | Date | 2026-11-28 |
-| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. S-, E-, NF-1, NF-2 and NF-5 rows were scripted: each row ran on a fresh page load in its own frame and drove the real UI. NF-3, NF-4 and NF-6 were done interactively (real key presses, screenshots, network log). |
+| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI (colours are read after the 150 ms style transition settles). NF-3, NF-4 and NF-6 were done interactively (real key presses, screenshots, network log, contrast ratios computed from the theme colours). The full plan was re-run on the redesigned UI. |
 | Browser + version | Claude desktop app built-in browser (Chromium engine, Chrome/156) |
 | OS | macOS (Darwin 27.2) |
 | Viewport | 1024 px desktop; 375 px and 320 px for NF-1, NF-2, NF-3 and E-19; light and dark colour schemes |
 
-**Outcome:** 143 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
+**Outcome:** 149 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
 first run and passed after a fix: see **Defects found** below. All rows were re-run on the
 final code after the fixes.
 
@@ -124,6 +124,12 @@ Unless stated, S-3 rows use the Split evenly tab, people `1`, tip "No tip", Tax 
 | S-3.9b | Same valid result, then change Tax to `abc`. | Message next to Tax, Tax field marked invalid, shares gone, "Fix the highlighted fields to see the split." | Message under Tax; aria-invalid="true" and red border; shares gone; same hint | **Pass** |
 | S-3.10a | From S-3.9a, change Subtotal to `200.00`. | Message and invalid marking disappear. Shares return: each of 4 owes $50.00 (from the corrected value). | Message and marking cleared; 4 × $50.00 | **Pass** |
 | S-3.10b | From S-3.9b, clear Tax or change it to `8.00`. | Message and marking disappear. Shares return worked out from the corrected value (Subtotal $100.00, tax $8.00, bill total $108.00, each $27.00). | Message and marking cleared; Bill total $108.00; 4 × $27.00 | **Pass** |
+| S-3.11a | Fresh page load. Look at Subtotal and Tax before typing. | Both fields show a `$` sign at the start and the placeholder `0.00`. | `$` shown in both; placeholder "0.00" in both | **Pass** |
+| S-3.11b | Fresh page load. Read the text under Subtotal, Tax, Tip and Number of people. | "Before tax and tip, in dollars." / "The tax amount in dollars from your receipt, not a percentage." / "A percentage of the subtotal before tax." / "A whole number from 1 to 50." | All four hints shown with exactly this text | **Pass** |
+| S-3.11c | Split by item, Add item. Look at the new Price field. | Price shows a `$` sign and placeholder `0.00`. | `$` shown; placeholder "0.00" | **Pass** |
+| S-3.11d | Choose tip "Custom". Look at the Custom tip field. | The field shows a `%` sign at the end. | `%` shown | **Pass** |
+| S-3.12 | Inspect Subtotal's `aria-describedby`: when empty, after typing `abc`, after fixing to `20.00`. Inspect the Tip group. | Hint id only, then hint + error ids, then hint id only. The Tip group references the tip hint. | `hint-even-subtotal`, then `hint-even-subtotal err-even-subtotal`, then `hint-even-subtotal`; Tip group references `hint-tip` | **Pass** |
+| S-3.13 | Subtotal `$12.50` (typing `$` although the field shows one), people `1`, "No tip". | Accepted, no error. Person 1 owes $12.50. | No error; Subtotal $12.50; Person 1 $12.50 | **Pass** |
 
 ## S-4: Split by item, including shared items
 
@@ -330,14 +336,14 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 |---------|-----------|------|------|---------|
 | S-1 | 15 | 15 | 0 | 0 |
 | S-2 | 15 | 15 | 0 | 0 |
-| S-3 | 33 | 33 | 0 | 0 |
+| S-3 | 39 | 39 | 0 | 0 |
 | S-4 | 20 | 20 | 0 | 0 |
 | S-5 | 5 | 5 | 0 | 0 |
 | S-6 | 11 | 11 | 0 | 0 |
 | S-7 | 9 | 9 | 0 | 0 |
 | Edge cases (E-) | 24 | 24 | 0 | 0 |
 | Non-functional (NF-) | 13 | 11 | 0 | 2 |
-| **All** | **145** | **143** | **0** | **2** |
+| **All** | **151** | **149** | **0** | **2** |
 
 ---
 

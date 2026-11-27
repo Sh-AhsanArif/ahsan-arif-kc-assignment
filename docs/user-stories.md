@@ -138,6 +138,20 @@ These rules apply to every money field: the subtotal, the tax, and each item pri
    and the results area says "Fix the highlighted fields to see the split." (R-5)
 10. Given the state from criterion 9, when I correct the field, then the message and the
     marking disappear and the shares come back, worked out from the corrected value.
+11. Given the app has just opened, then every field says what kind of value it expects
+    before I type anything:
+    - Subtotal, Tax and each item Price show a `$` sign at the start of the field and the
+      placeholder `0.00`.
+    - Under Subtotal: "Before tax and tip, in dollars."
+    - Under Tax: "The tax amount in dollars from your receipt, not a percentage."
+    - Under Tip: "A percentage of the subtotal before tax."
+    - Under Number of people: "A whole number from 1 to 50."
+    - The Custom tip field shows a `%` sign at the end.
+12. Given a field has a hint, then a screen reader reads the hint with the field
+    (`aria-describedby` includes the hint), and when the field also has an error, it reads
+    both the hint and the error.
+13. Given the `$` sign shown in a money field, when I also type `$` myself (for example
+    `$12.50`), then the amount is still accepted as **$12.50**.
 
 ---
 
