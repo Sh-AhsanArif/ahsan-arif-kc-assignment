@@ -55,6 +55,7 @@ export const MESSAGES = {
   hintNoItems:      'Add at least one item to see each share.',
   hintItemPrice:    'Enter a price for each item to see each share.',
   hintFix:          'Fix the highlighted fields to see the split.',
+  internalError:    'Something went wrong working out this split. Your entries are kept. Try changing a value.',
 };
 ```
 
@@ -155,16 +156,53 @@ input = {
 - **Items column:** each item's price is split equally among the people who shared it. The
   exact items share for person p is `Σ priceᵢ / kᵢ`. To keep it exact, set
   `L = lcm(all kᵢ)` (BigInt) and the weight `w_p = Σ priceᵢ × (L / kᵢ)` over the items p
-  shares. Then `items = distribute(subtotal, w)`, `tax = distribute(taxCents, w)` and
-  `tip = distribute(tipCents, w)`. The person's total is items + tax + tip. Someone with no
-  items has weight 0, so they owe $0.00 for everything.
+  shares. Someone with no items has weight 0, so they owe $0.00 for everything.
+- **Rounding (R-4 + R-4a) as one controlled rounding of the people × {items, tax, tip}
+  matrix.** All arithmetic is BigInt.
+  - Exact cell `x_pc = A_c × w_p / Σw`, where `A_items = subtotal`, `A_tax = taxCents` and
+    `A_tip = tipCents`. Exact total `X_p = totalCents × w_p / Σw`.
+  - `floor_pc = ⌊x_pc⌋`, `F_p = ⌊X_p⌋`. A cell may get +1 only if `x_pc` is not an integer, and
+    a total may get +1 only if `X_p` is not an integer.
+  - Leftover cents per part are `k_c = A_c − Σ_p floor_pc`. The number of totals to round up
+    is `m = totalCents − Σ_p F_p`.
+  - **Choice rule (lexicographic):** among all valid roundings (every cell `floor_pc` or
+    `floor_pc+1`, columns summing to `A_c`, each row summing to its total, each total `F_p`
+    or `F_p+1`), choose the one whose rounded-up *totals* come first in list order. If
+    there are several, choose the one whose bumped *cells* come first, in the order items
+    (people in list order), then tax, then tip.
+  - **Algorithm:** decide one variable at a time, in that order: first each total's +1,
+    for people in list order; then each cell's +1, for parts items, tax, tip and people in
+    list order. Set each variable to 1 if a valid completion still exists, otherwise 0. The
+    feasibility oracle is a max-flow:
+    - source → part c, capacity = the part's remaining leftover cents;
+    - part c → person p, capacity 1 for each still-undecided eligible cell;
+    - person p → sink, with a lower bound of the cents p must still receive and an upper
+      bound of what p may still receive.
+    - Handle cells already decided as 1 by subtracting them from both the part's supply
+      and the person's bounds.
+    - Check the lower bounds in two phases: first max-flow with person → sink capacity set
+      to the lower bound, which must saturate. Then raise the capacities to the upper bound
+      and keep augmenting until the flow equals `Σ k_c`. Edges into the sink never lose
+      flow when augmenting, so the lower bounds stay met.
+  - A valid rounding always exists (controlled-rounding theorem), so the oracle always
+    succeeds for the free problem. When R-4's first-listed choice of totals is feasible, the
+    result is exactly R-4's totals. The fallback in R-4 ("the next person in the list who can
+    take it") is the lexicographic rule above.
+  - Sizes are tiny (≤ 20 people × 3 parts), so ~80 oracle calls cost well under a
+    millisecond.
+- **Never throw (R-8):** `calculateEven` and `calculateItemized` catch any internal
+  exception and return `{ status: 'error', hint: MESSAGES.internalError, errors: {}, bill:
+  null, shares: null, summary: null }`, with
+  `MESSAGES.internalError = 'Something went wrong working out this split. Your entries are
+  kept. Try changing a value.'`. The UI also wraps its compute-and-render step in try/catch
+  and shows the same message in the results area.
 
 ## Return value (both functions)
 
 ```js
 {
-  status: 'ok' | 'incomplete' | 'invalid',
-  hint: string | null,        // incomplete: hintEven / hintNoItems / hintItemPrice; invalid: hintFix; ok: null
+  status: 'ok' | 'incomplete' | 'invalid' | 'error',
+  hint: string | null,        // incomplete: hintEven / hintNoItems / hintItemPrice; invalid: hintFix; error: internalError; ok: null
   errors: { [fieldKey]: message },   // empty object unless invalid
   bill: { subtotalCents, taxCents, tipBp, tipCents, totalCents } | null,   // only when ok
   shares: [{ key, name, itemsCents, taxCents, tipCents, totalCents, isPayer }] | null, // ok only, list order

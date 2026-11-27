@@ -25,11 +25,38 @@ These rules are referenced by the acceptance criteria below.
 - **R-2 Tip.** The tip is a percentage of the **pre-tax subtotal**, rounded half-up to the
   nearest cent (for example, $1.845 becomes $1.85).
 - **R-3 Bill total** = subtotal + tax + tip.
-- **R-4 Odd cents.** When an amount can't be divided exactly, each person's share is first
-  rounded down to the cent. The cents left over go, one each, to the **first people listed**
-  (skipping anyone whose share was already an exact number of cents). Splitting $100.00 three
-  ways therefore gives $33.34 / $33.33 / $33.33. Every share is within one cent of the exact
-  share, and the shares always add up to exactly the amount being split.
+- **R-4 Odd cents.** The rule is applied to **what each person pays in total**. Each
+  person's exact total is rounded down to the cent, and the cents left over go, one each, to
+  the **first people listed** (skipping anyone whose total was already an exact number of
+  cents). Splitting $100.00 three ways therefore gives $33.34 / $33.33 / $33.33.
+  - On "Split evenly" this is the whole rule.
+  - On "Split by item" the totals must also break down into items, tax and tip that add up
+    (R-4a). In a few bills (about 1 in 250 in our tests) giving the cent to the first person
+    listed would make that impossible. The cent then goes to **the next person in the list
+    who can take it**. Criterion S-5.8 is one such bill.
+
+  Either way, **every person's total is within one cent of their exact share**, and the
+  totals add up to exactly the bill total.
+- **R-4a Breakdown on "Split by item".** Each person's total is broken down into items, tax
+  and tip:
+  - Each part is first rounded down to the cent.
+  - The cents left over in each part are handed out in the order items, then tax, then tip.
+    Within each part they go to the earliest-listed people possible, but only to people who
+    still need a cent to reach their total, and only to a part whose exact share isn't
+    already a whole cent.
+
+  As a result:
+  - every row adds up to that person's total,
+  - every column adds up to the bill's subtotal, tax or tip,
+  - every figure on screen is within one cent of exact.
+
+  (Before this rule, each part was rounded on its own. The first person listed could then
+  collect a leftover cent from every part, and pay up to about 3¢ more than their exact
+  share.)
+- **R-8 Never crash.** If the calculation ever fails because of a bug, the app shows a
+  message instead of crashing or showing a wrong result. The message is "Something went
+  wrong working out this split. Your entries are kept. Try changing a value." Everything
+  typed is kept, and the next change to any value tries again.
 - **R-5 Results update as you type.** There is no Calculate button. If any input is invalid,
   no shares are shown, so a result never appears next to an error.
 - **R-6 Limits.** Any single amount (subtotal, tax, item price) can be at most $1,000,000.00.
@@ -152,6 +179,11 @@ These rules apply to every money field: the subtotal, the tax, and each item pri
     both the hint and the error.
 13. Given the `$` sign shown in a money field, when I also type `$` myself (for example
     `$12.50`), then the amount is still accepted as **$12.50**.
+14. Given the calculation fails internally (a bug, simulated in testing), then the results
+    area shows "Something went wrong working out this split. Your entries are kept. Try
+    changing a value." (R-8). No shares or summary are shown, every input keeps its value,
+    and the page keeps working. When the failure no longer happens and I change any value,
+    then the normal result comes back.
 
 ---
 
@@ -224,11 +256,42 @@ with two people, whose names are blank, and no items:
    items column adds up to the subtotal, the tax column to the tax, the tip column to the tip,
    and the total column to the bill total.
 4. Given people Ali, Sara and Omar, one item `10.00` shared by all three, tax `1.00` and tip
-   "No tip", then the items shares are **$3.34 / $3.33 / $3.33**, the tax shares are
-   **$0.34 / $0.33 / $0.33**, and the totals are **$3.68 / $3.66 / $3.66**, which add up to
-   **$11.00**. Each column is rounded on its own under R-4.
+   "No tip", then the totals are **$3.67 / $3.67 / $3.66**, which add up to **$11.00**
+   (R-4: the exact total of $3.6667 is rounded down, and the 2 leftover cents go to Ali and
+   Sara). The breakdown is Ali $3.34 + $0.33, Sara $3.33 + $0.34 and Omar $3.33 + $0.33
+   (R-4a: the items cent goes to Ali, and the tax cent goes to Sara because Ali has already
+   reached his total). The items column adds up to $10.00 and the tax column to $1.00.
 5. Given any valid result, then the results show "Shares add up to the bill total: $X", where
    $X equals the bill total.
+6. Given people Ali, Sara and Omar, one item `10.00` shared by all three, tax `1.00` and tip
+   "20%", then the bill total is **$13.00** and the totals are **$4.34 / $4.33 / $4.33**. No
+   one pays more than one cent above their exact share of $4.3333. The breakdown is:
+   - Ali: $3.34 + $0.34 + $0.66
+   - Sara: $3.33 + $0.33 + $0.67
+   - Omar: $3.33 + $0.33 + $0.67
+
+   (Under the old per-part rounding, Ali would have paid $4.35.)
+7. Given any valid "Split by item" result, then every person's total is within one cent of
+   their exact share (their exact items share × bill total ÷ subtotal), every row adds up to
+   its total, and every column adds up to the bill's subtotal, tax and tip. Normally the
+   people whose total was rounded up are the first listed people whose exact total isn't a
+   whole cent (R-4).
+8. Given people Ali, Sara, Omar and Lena, and these items:
+   - "Item 1" `22.14`, shared by Omar and Lena
+   - "Item 2" `1.21`, shared by Ali, Sara and Lena
+   - "Item 3" `36.80`, Sara only
+
+   with tax `4.33` and tip "15%", then the bill total is **$73.50**. The exact totals are
+   $0.4929 / $45.4604 / $13.5269 / $14.0198, and the totals shown are
+   **$0.50 / $45.46 / $13.53 / $14.01**.
+   - R-4 would give the second leftover cent to Sara, but no breakdown adds up that way, so
+     it goes to Omar, the next person who can take it.
+   - The breakdown (items + tax + tip) is:
+     - Ali: $0.41 + $0.03 + $0.06
+     - Sara: $37.20 + $2.68 + $5.58
+     - Omar: $11.07 + $0.80 + $1.66
+     - Lena: $11.47 + $0.82 + $1.72
+   - This is the regression case for a crash found in testing.
 
 ---
 

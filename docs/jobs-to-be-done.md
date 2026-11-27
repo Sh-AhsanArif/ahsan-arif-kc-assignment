@@ -17,8 +17,7 @@ belongs to (see [app-roles.md](app-roles.md)).
 - **J-1 and J-4 pull against each other.** The Payer wants nothing left uncollected, and the
   Diner wants nothing extra. Rounding is where they meet: splitting $100.00 three ways cannot
   give everyone exactly the same amount. Whatever rule is used, the shares must add up to the
-  bill (J-1), and no one should pay more than a cent above their exact share of each part of
-  the bill: items, tax and tip (J-4).
+  bill (J-1), and no one should pay more than a cent above their exact share (J-4).
 - **J-2 and J-4 describe two different meals.** At some meals an equal split is fair enough
   and speed matters most. At others, people ordered such different things that only going
   item by item is fair.
