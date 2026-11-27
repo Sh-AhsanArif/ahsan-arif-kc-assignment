@@ -31,7 +31,8 @@ These rules are referenced by the acceptance criteria below.
   cents). Splitting $100.00 three ways therefore gives $33.34 / $33.33 / $33.33.
   - On "Split evenly" this is the whole rule.
   - On "Split by item" the totals must also break down into items, tax and tip that add up
-    (R-4a). In a few bills (about 1 in 250 in our tests) giving the cent to the first person
+    (R-4a). In a few bills (234 of 100,000 realistic bills in our tests, about 1 in 430)
+    giving the cent to the first person
     listed would make that impossible. The cent then goes to **the next person in the list
     who can take it**. Criterion S-5.8 is one such bill.
 
@@ -216,6 +217,8 @@ with two people, whose names are blank, and no items:
 7. Given two people named `Ali` and ` ali ` (case and spaces differ), then I see
    "Each person needs a different name."
 8. Given a name of 31 characters, then I see "Keep names to 30 characters or fewer."
+   Characters are counted as you see them. A name of 16 emoji, or of 30 accented letters,
+   is accepted. A name of 31 emoji is not.
 9. Given a person's name is left blank, then they appear in the results as "Person N",
    where N is their position in the list.
 10. Given only Omar was chosen for Pizza, when I remove Omar, then Pizza shows
@@ -378,6 +381,11 @@ when the app opens, and the summary is then exactly as in S-6.
    goes back to "Not chosen".
 7. Given "Who paid?" is set, when I change any amount, then the "owes" lines and the
    "gets back" total update at once.
+8. Given "Who paid?" is set to Person 2 on "Split evenly" with people `4`, when I clear the
+   number of people and type `5`, then "Who paid?" still selects Person 2 and the summary
+   still says "Person 2 paid the bill." While the number of people is empty or invalid,
+   "Who paid?" is disabled but remembers the choice. It goes back to "Not chosen" only when
+   a valid number of people no longer includes that person (criterion 5).
 
 ## Not implemented (next candidates)
 

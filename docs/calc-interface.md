@@ -108,7 +108,9 @@ Every parser returns one of the following:
   exact share is not a whole number of cents. The result is an array of integer cents that
   adds up exactly to `amountCents`. An entry with weight 0 always gets 0.
 - `formatMoney(cents)` → `"$1,234.56"`. Thousands get commas and there are always 2 decimals.
-  Negative values never occur.
+  `cents` must be a non-negative safe integer. Anything else (negative, fractional, `NaN`,
+  `null`, a string) **throws a `RangeError`**, so a bad value can never be displayed as a
+  garbled amount like `$-50.-99`. Inside the calculators this becomes the R-8 error result.
 - `formatPercent(bp)` → `"18%"`, `"17.5%"`, `"17.55%"` or `"0%"`, with no trailing zeros.
 
 ## Tip input shape (shared by both tabs)
@@ -116,6 +118,11 @@ Every parser returns one of the following:
 ```js
 tip = { choice: 0 | 15 | 18 | 20 | 'custom', customText: string }
 ```
+
+`choice` must be exactly one of `TIP_PRESETS` (a number) or the string `'custom'`. A missing
+tip object, a missing choice, or any other value (`'abc'`, `150`, `-50`, `'15'`) is a
+programming error. It **throws internally**, so the calculator returns the R-8 error result.
+It is never silently replaced with 18%.
 
 ## `calculateEven(input)`  (S-1, S-2, S-3, S-5, S-6, S-7)
 
@@ -143,7 +150,10 @@ input = {
 
 - **Display name** for person i (0-based) is `name.trim()` if that is not empty, otherwise
   `Person ${i + 1}`.
-- **Name errors:** if the trimmed name is longer than 30 characters, `nameTooLong`. If the
+- **Name errors:** if the trimmed name is longer than 30 characters, `nameTooLong`.
+  Characters are counted as the user sees them (grapheme clusters, using `Intl.Segmenter`;
+  if that is unavailable, Unicode code points via `[...name].length`). An emoji or an
+  accented letter typed as a letter plus a combining mark counts as one. If the
   display name matches an *earlier* person's display name, ignoring case, `nameDuplicate` (on
   the later person only).
 - **Price per item:** empty is not an error, but the result is `incomplete` with
@@ -190,6 +200,11 @@ input = {
     take it") is the lexicographic rule above.
   - Sizes are tiny (≤ 20 people × 3 parts), so ~80 oracle calls cost well under a
     millisecond.
+- **Final self-check:** before returning `status: 'ok'`, `calculateItemized` verifies:
+  every row's items + tax + tip equals its total; each column sums to the subtotal, tax and
+  tip; the totals sum to the bill total; and every amount is a non-negative integer. Any
+  violation throws internally and becomes the R-8 error result, so a rounding bug can never
+  show wrong numbers. `calculateEven` checks that its totals sum to the bill total.
 - **Never throw (R-8):** `calculateEven` and `calculateItemized` catch any internal
   exception and return `{ status: 'error', hint: MESSAGES.internalError, errors: {}, bill:
   null, shares: null, summary: null }`, with

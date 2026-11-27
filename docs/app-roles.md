@@ -43,8 +43,9 @@ What they ordered may differ a lot from what others ordered. They may have skipp
 ordered only a starter, or shared one dish with one other person. They did not see the
 receipt being entered, so they rely on the numbers they are given.
 
-**They can** see the amount they owe and how it was worked out: the cost of their own
-items, their part of any item they shared, and their part of the tax and the tip.
+**They can** see the amount they owe and how it was worked out: the total of their items,
+including their part of any item they shared, then their part of the tax and the tip. A
+list of the individual items behind that total is not shown yet (S-9, Not implemented).
 
 **They must never** be charged for an item that was not assigned to them, or pay tax or tip
 on other people's items. A Diner who ordered nothing owes $0.00.
