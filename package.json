@@ -1,0 +1,14 @@
+{
+  "name": "ahsan-arif-kc-assignment",
+  "version": "1.0.0",
+  "description": "Bill splitter for a group meal where one person pays and everyone else pays them back.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
