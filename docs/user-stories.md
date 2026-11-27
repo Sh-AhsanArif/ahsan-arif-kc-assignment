@@ -5,13 +5,13 @@ names its role ([app-roles.md](app-roles.md)).
 
 | Story | Role  | Serves | Summary | Status |
 |-------|-------|--------|---------|--------|
-| S-1 | Payer | J-2      | Split the bill evenly | _pending verification_ |
-| S-2 | Payer | J-1      | Add a tip on the pre-tax subtotal | _pending verification_ |
-| S-3 | Payer | J-1      | Clear messages for invalid amounts | _pending verification_ |
-| S-4 | Diner | J-4      | Split by item, including shared items | _pending verification_ |
-| S-5 | Diner | J-5      | See how each share was worked out | _pending verification_ |
-| S-6 | Payer | J-3      | "Who owes what" summary, ready to copy and send | _pending verification_ |
-| S-7 | Payer | J-1, J-3 | Say who paid, so the summary reads "owes Ali" | _pending verification_ |
+| S-1 | Payer | J-2      | Split the bill evenly | Implemented |
+| S-2 | Payer | J-1      | Add a tip on the pre-tax subtotal | Implemented |
+| S-3 | Payer | J-1      | Clear messages for invalid amounts | Implemented |
+| S-4 | Diner | J-4      | Split by item, including shared items | Implemented |
+| S-5 | Diner | J-5      | See how each share was worked out | Implemented |
+| S-6 | Payer | J-3      | "Who owes what" summary, ready to copy and send | Implemented |
+| S-7 | Payer | J-1, J-3 | Say who paid, so the summary reads "owes Ali" | Implemented |
 | S-8 | Payer | J-1      | Keep my entries if the page reloads | Not implemented |
 | S-9 | Diner | J-5      | See which items make up my share | Not implemented |
 | S-10 | Payer | J-2     | Fill in items from a photo of the receipt | Not implemented |
@@ -45,7 +45,7 @@ These rules are referenced by the acceptance criteria below.
 
 ## S-1: Split the bill evenly
 
-**Serves J-2 · Role: Payer · Status: _pending verification_**
+**Serves J-2 · Role: Payer · Status: Implemented**
 
 > As a Payer, I want to enter the subtotal, tax, tip and number of people and see an equal
 > share for each person, so that I can settle a simple meal in seconds.
@@ -80,7 +80,7 @@ Acceptance criteria (the "Split evenly" tab, which is selected when the app open
 
 ## S-2: Add a tip on the pre-tax subtotal
 
-**Serves J-1 · Role: Payer · Status: _pending verification_**
+**Serves J-1 · Role: Payer · Status: Implemented**
 
 > As a Payer, I want to add a tip as a percentage, either a common one or my own, so that the
 > amount I collect covers the tip I left as well as the meal.
@@ -113,7 +113,7 @@ Acceptance criteria (both tabs):
 
 ## S-3: Clear messages for invalid amounts
 
-**Serves J-1 · Role: Payer · Status: _pending verification_**
+**Serves J-1 · Role: Payer · Status: Implemented**
 
 > As a Payer, I want the app to tell me clearly when an amount I typed is wrong, so that I
 > never send people amounts that were based on a typo.
@@ -143,7 +143,7 @@ These rules apply to every money field: the subtotal, the tax, and each item pri
 
 ## S-4: Split by item, including shared items
 
-**Serves J-4 · Role: Diner · Status: _pending verification_**
+**Serves J-4 · Role: Diner · Status: Implemented**
 
 > As a Diner, I want each person to pay for the items they had, with shared items split only
 > among the people who shared them, so that I don't pay for other people's orders.
@@ -197,7 +197,7 @@ with two people, whose names are blank, and no items:
 
 ## S-5: See how each share was worked out
 
-**Serves J-5 · Role: Diner · Status: _pending verification_**
+**Serves J-5 · Role: Diner · Status: Implemented**
 
 > As a Diner, I want to see my share broken down into items, tax and tip, with totals that
 > match the bill, so that I can check the amount before I pay it.
@@ -220,7 +220,7 @@ with two people, whose names are blank, and no items:
 
 ## S-6: "Who owes what" summary, ready to copy and send
 
-**Serves J-3 · Role: Payer · Status: _pending verification_**
+**Serves J-3 · Role: Payer · Status: Implemented**
 
 > As a Payer, I want a short "Who owes what" summary at the end of the results that I can
 > copy in one go, so that I can paste it into the group chat instead of messaging each person.
@@ -259,7 +259,7 @@ with two people, whose names are blank, and no items:
 
 ## S-7: Say who paid
 
-**Serves J-1 and J-3 · Role: Payer · Status: _pending verification_**
+**Serves J-1 and J-3 · Role: Payer · Status: Implemented**
 
 > As a Payer, I want to mark which person paid, so that the summary reads "Sara owes Ali
 > $11.00", my own share isn't listed as money to collect, and I can see the total I should
