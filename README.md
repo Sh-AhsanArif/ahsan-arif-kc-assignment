@@ -186,7 +186,7 @@ docs/
   test-plan.md          manual test plan with results and defects log
   unit-test-output.txt  output of the last npm test run
   screenshots/
-transcripts/            AI session transcripts: main session + 21 subagents, raw and readable
+transcripts/            AI session transcripts: main session + 22 subagents, raw and readable
 ```
 
 **Why plain HTML/CSS/JavaScript and not Vite + React + TypeScript.** A framework setup would
@@ -223,7 +223,7 @@ Instead:
 - **Transcripts:** [`transcripts/`](transcripts) holds the raw records and a readable copy:
   - `session-01-raw/transcript.jsonl`: the main session, exactly as exported with the
     tool's export feature (JSON Lines).
-  - `subagents/`: the raw logs (JSON Lines) of all 21 subagents, copied unchanged from
+  - `subagents/`: the raw logs (JSON Lines) of all 22 subagents, copied unchanged from
     Claude Code's session logs in `~/.claude/projects/`.
   - [`session-01.md`](transcripts/session-01.md): a readable version of the main session,
     converted from the raw export. Prompts and replies are verbatim. Long tool inputs and
