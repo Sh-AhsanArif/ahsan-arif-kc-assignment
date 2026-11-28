@@ -179,15 +179,18 @@ function fillSelect(sel, entries, selected) { // entries: [value, text]
     ...entries.map(([v, t]) => el('option', { value: v, text: t })));
   sel.value = selected;
 }
+function effectiveEvenPayer() {
+  const parsed = parsePeopleCount(state.even.people, LIMITS.EVEN_MAX_PEOPLE);
+  return parsed.status === 'ok' && state.even.payer !== null && state.even.payer < parsed.value ? state.even.payer : null;
+}
 function syncPayers() {
   const parsed = parsePeopleCount(state.even.people, LIMITS.EVEN_MAX_PEOPLE);
   const valid = parsed.status === 'ok';
   const n = valid ? parsed.value : 0;
-  // S-7.8: while the count is empty/invalid the remembered payer is kept; only a valid count that no longer includes them clears it (S-7.5).
-  if (valid && state.even.payer !== null && state.even.payer >= n) state.even.payer = null;
+  // S-7.5/8/9: state.even.payer is the remembered choice, changed only by the user's select change; here we only decide what to show.
   const evenSel = $('even-payer');
   fillSelect(evenSel, Array.from({ length: n }, (_, i) => [String(i), `Person ${i + 1}`]),
-    valid && state.even.payer !== null ? String(state.even.payer) : '');
+    effectiveEvenPayer() !== null ? String(effectiveEvenPayer()) : '');
   evenSel.disabled = n === 0;
 
   const { people } = state.item;
@@ -282,7 +285,7 @@ function compute() {
     return calculateEven({
       subtotalText: state.even.subtotal, taxText: state.tax, tip,
       peopleText: state.even.people,
-      payerIndex: parsePeopleCount(state.even.people, LIMITS.EVEN_MAX_PEOPLE).status === 'ok' ? state.even.payer : null,
+      payerIndex: effectiveEvenPayer(),
     });
   }
   return calculateItemized({

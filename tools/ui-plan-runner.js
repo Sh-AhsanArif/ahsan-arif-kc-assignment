@@ -306,6 +306,22 @@
     const after = sel.selectedOptions[0].text; const line = (h.summary() || '').split('\n')[2];
     return { actual: `Before: "${before}". People cleared: select disabled ${whileEmpty.disabled}. After typing 5: "${after}"; summary line 3 "${line}"`, pass: before === 'Person 2' && whileEmpty.disabled && after === 'Person 2' && line === 'Person 2 paid the bill.' };
   });
+  A('S-7.9', (h) => {
+    // Same event sequence the browser fires when 12 is typed one key at a time over a selected 4.
+    s13(h); h.set('#even-payer', '2');
+    const sel = h.q('#even-payer'); const before = sel.selectedOptions[0].text;
+    h.set('#even-people', '1'); const at1 = { shown: sel.selectedOptions[0].text, line: (h.summary() || '').split('\n')[2] };
+    h.set('#even-people', '12');
+    const after = sel.selectedOptions[0].text; const line = (h.summary() || '').split('\n')[2];
+    return { actual: `Before: "${before}". At 1: shows "${at1.shown}", summary line 3 "${at1.line}". At 12: "${after}", summary line 3 "${line}"`, pass: before === 'Person 3' && at1.shown === 'Not chosen' && !/paid the bill/.test(at1.line || '') && after === 'Person 3' && line === 'Person 3 paid the bill.' };
+  });
+  A('S-7.5b', (h) => {
+    s13(h); h.set('#even-payer', '3');
+    h.set('#even-people', '3'); const at3 = h.q('#even-payer').selectedOptions[0].text;
+    h.set('#even-people', '4'); const at4 = h.q('#even-payer').selectedOptions[0].text;
+    h.set('#even-payer', ''); h.set('#even-people', '3'); h.set('#even-people', '4'); const cleared = h.q('#even-payer').selectedOptions[0].text;
+    return { actual: `Person 4 → people 3: "${at3}" → people 4: "${at4}". After choosing "Not chosen" and 3 → 4: "${cleared}"`, pass: at3 === 'Not chosen' && at4 === 'Person 4' && cleared === 'Not chosen' };
+  });
   A('S-7.7', (h) => { s13(h); h.set('#even-payer', '0'); h.set('#tax', '10.00'); const exp = 'Bill total: $104.40\nSubtotal $80.00 + tax $10.00 + tip $14.40 (18%)\nPerson 1 paid the bill.\nPerson 2 owes Person 1 $26.10\nPerson 3 owes Person 1 $26.10\nPerson 4 owes Person 1 $26.10\nPerson 1 gets back $78.30 in total.'; return { actual: show(h.summary()), pass: h.summary() === exp }; });
 
   // ---------------------------------------------------------------- Edge cases

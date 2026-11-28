@@ -13,12 +13,12 @@ http://localhost:3000.
 | Field | Value |
 |-------|-------|
 | Date | 2026-11-28 |
-| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI. Colours are read with the 150 ms style transition switched off on the fields being compared, so a background pane can't leave them mid-fade. All 147 scripted rows were run on the final code. NF-3 (dark mode), NF-4a to NF-4g (keyboard only) and NF-6 (network) were done by hand on the **final** code, after the redesign, the rounding change and the code-review fixes: real key presses, a focus log of every control on both tabs, screenshots and the network log. Contrast ratios were computed from the theme colours after the redesign. |
+| Tester | Claude Code (Opus 5.5), directed by Ahsan Arif. The S-, E-, NF-1, NF-2 and NF-5 rows are scripted in [tools/ui-plan-runner.js](../tools/ui-plan-runner.js): each row runs on a fresh page load in its own frame and drives the real UI. Colours are read with the 150 ms style transition switched off on the fields being compared, so a background pane can't leave them mid-fade. All 149 scripted rows were run on the final code. NF-3 (dark mode), NF-4a to NF-4g (keyboard only) and NF-6 (network) were done by hand on the **final** code, after the redesign, the rounding change and the code-review fixes: real key presses, a focus log of every control on both tabs, screenshots and the network log. Contrast ratios were computed from the theme colours after the redesign. |
 | Browser + version | Claude desktop app built-in browser (Chromium engine, Chrome/156) |
 | OS | macOS (Darwin 27.2) |
 | Viewport | 1024 px desktop; 375 px and 320 px for NF-1, NF-2, NF-3 and E-19; light and dark colour schemes |
 
-**Outcome:** 155 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
+**Outcome:** 157 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
 first run and passed after a fix: see **Defects found** below. All rows were re-run on the
 final code after the fixes. Firefox, Safari, a physical phone and the real clipboard were
 checked by hand afterwards: see **Follow-up checks by hand** below.
@@ -268,6 +268,8 @@ Person 1 gets back $78.30 in total.
 | S-7.6b | Continue from S-7.6a. Click Remove on Omar K. | "Who paid?" goes back to "Not chosen". | "Not chosen"; Omar K no longer an option | **Pass** |
 | S-7.7 | From S-7.1 state, change Tax from `6.40` to `10.00`. | The summary updates at once and reads exactly as "Summary S-7.7". | Summary matches "Summary S-7.7" exactly | **Pass** |
 | S-7.8 | S-1.3 data, Who paid? Person 2. Clear Number of people, then type `5`. | While empty: Who paid? is disabled. After typing 5: Who paid? still shows Person 2, and the summary says "Person 2 paid the bill." | Person 2 → people cleared: Who paid? disabled → typed 5: still "Person 2"; summary line 3 "Person 2 paid the bill." | **Pass** |
+| S-7.9 | S-1.3 data, Who paid? Person 3. Select Number of people and type `1` then `2` (to 12), one key at a time. | At `1`: Who paid? shows "Not chosen" and the summary has no payer. At `12`: Who paid? shows Person 3 again and the summary says "Person 3 paid the bill." | At `1`: "Not chosen", summary "Person 1 owes $100.80" (no payer). At `12`: Person 3, summary "Person 3 paid the bill." Also confirmed with real key presses (events "1", "12"), including backspace back to 1, clearing, and typing 5 | **Pass** |
+| S-7.5b | S-1.3 data, Who paid? Person 4. Change people to `3`, then back to `4`. Then choose "Not chosen" yourself and repeat 3 → 4. | At 3: "Not chosen". Back at 4: Person 4 again. After choosing "Not chosen" yourself, 3 → 4 stays "Not chosen". | Person 4 → people 3: "Not chosen" → back to 4: Person 4. After choosing "Not chosen" yourself, 3 → 4: "Not chosen" | **Pass** |
 
 ---
 
@@ -347,10 +349,10 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | S-4 | 21 | 21 | 0 | 0 |
 | S-5 | 8 | 8 | 0 | 0 |
 | S-6 | 11 | 11 | 0 | 0 |
-| S-7 | 10 | 10 | 0 | 0 |
+| S-7 | 12 | 12 | 0 | 0 |
 | Edge cases (E-) | 24 | 24 | 0 | 0 |
 | Non-functional (NF-) | 13 | 11 | 0 | 2 |
-| **All** | **157** | **155** | **0** | **2** |
+| **All** | **159** | **157** | **0** | **2** |
 
 ---
 
@@ -363,7 +365,7 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | D-2 | E-19 (first run: Fail) | At 375 px, a 30-character name with no spaces made the page 403 px wide. The "Shared by" checkbox label couldn't shrink or wrap. | `.check` can shrink, and its name text wraps with `overflow-wrap: anywhere` (`src/styles.css`). | E-19, NF-1, NF-2 Pass |
 | D-3 | Product owner's review of S-5.4 | On "Split by item", each part (items, tax, tip) was rounded separately, so the first person listed could collect a leftover cent from every part. Ali paid $3.68 for an exact share of $3.6667 (worst case found: 2.56¢ over). This contradicted R-4 and the Diner's "never pays more than a fair share". | R-4 now rounds each person's **total**, and R-4a breaks totals down with a controlled rounding. S-5.4 values changed; S-5.6 and S-5.7 added. | S-5.4, S-5.6, S-5.7 Pass |
 | D-4 | Unit tests (RANDOM-ITEMIZED) on the first D-3 fix | The first totals-first version threw "could not place every cent" on about 0.4% of realistic bills. Strict first-listed totals can make the breakdown impossible, so the original R-4a claim "this always succeeds" was wrong. | The odd cent goes to the next person who can take it (lexicographic controlled rounding with a max-flow feasibility check). Calculators never throw (R-8), and the UI shows a message on any internal failure. The crashing bill is regression S-5.8. | S-5.8, S-3.14 Pass; 0 failures in 100,000 realistic bills; matches two independent brute-force references |
-| D-5 | Code review (finding 1) | On "Split evenly", clearing the number of people while retyping it (4 → empty → 5) silently reset "Who paid?" to "Not chosen". The summary then listed the Payer as owing money. | The choice is remembered while the count is empty or invalid, and reset only when a valid count no longer includes that person. | S-7.8, S-7.5, E-16 Pass. **Reopened on re-check (real key presses):** typing a two-digit count passes through a smaller valid count. With 4 people and Person 3 chosen, retyping 12 fires "1" then "12"; at "1" the choice is reset and does not come back. Open. |
+| D-5 | Code review (finding 1) | On "Split evenly", clearing the number of people while retyping it (4 → empty → 5) silently reset "Who paid?" to "Not chosen". The summary then listed the Payer as owing money. | The choice is remembered while the count is empty or invalid, and reset only when a valid count no longer includes that person. | S-7.8, S-7.5, E-16 Pass. **Reopened on re-check (real key presses):** typing a two-digit count passes through a smaller valid count. With 4 people and Person 3 chosen, retyping 12 fires "1" then "12"; at "1" the choice was reset and did not come back. **Fixed:** the choice is now always remembered; it is shown and used only while a valid count includes that person, and returns when it does again (S-7.9, S-7.5b Pass; real key presses re-checked). |
 | D-6 | Code review (finding 2) | `parseTip` treated a missing or unknown tip choice as 18% and accepted non-preset values (150%, −50%). `formatMoney` printed `$-50.-99` or `$NaN.NaN` for bad values. Not reachable from the UI. | Tip choices are strict, and anything else gives the R-8 error. `formatMoney` throws on anything but a non-negative integer. | 23 regression unit tests Pass |
 | D-7 | Code review (finding 3) | No final check that rows, columns and totals add up before showing results, so a future rounding bug would have shown wrong numbers silently. | A self-check runs before every `ok` result; a violation becomes the R-8 message. | Unit tests, brute-force cross-check Pass |
 | D-8 | Code review (finding 4) | Name length counted UTF-16 code units, so 16 emoji or 20 accented letters were rejected as "more than 30 characters". | Characters are counted as the user sees them (grapheme clusters). | S-4.8b and unit tests Pass |

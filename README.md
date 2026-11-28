@@ -133,7 +133,7 @@ In short:
 | What | Result |
 |---|---|
 | Unit tests (`npm test`): 209 tests named by acceptance-criterion ID | **209 pass, 0 fail** ([output](docs/unit-test-output.txt)) |
-| Manual test plan: every acceptance criterion, 24 edge cases, 13 non-functional checks | **155 pass, 0 fail, 2 not run** ([test plan](docs/test-plan.md)) |
+| Manual test plan: every acceptance criterion, 24 edge cases, 13 non-functional checks | **157 pass, 0 fail, 2 not run** ([test plan](docs/test-plan.md)) |
 
 **The unit tests** ([`test/`](test)) were written by a separate agent from the docs only,
 without reading the implementation, so they test the specification rather than mirror the
@@ -144,7 +144,7 @@ code. Besides one test per criterion, they include:
 - the regression bill that crashed an earlier version (S-5.8).
 
 **The test plan** lists the input, expected result, actual result and pass/fail for every row.
-- **Scripted rows (147):** [`tools/ui-plan-runner.js`](tools/ui-plan-runner.js) drives the
+- **Scripted rows (149):** [`tools/ui-plan-runner.js`](tools/ui-plan-runner.js) drives the
   real UI, with each row on a fresh page load. To re-run them:
   1. Run `npm start` and open http://localhost:3000.
   2. Open the browser's developer console and paste the whole file. Chrome, Edge and

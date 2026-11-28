@@ -384,8 +384,17 @@ when the app opens, and the summary is then exactly as in S-6.
 8. Given "Who paid?" is set to Person 2 on "Split evenly" with people `4`, when I clear the
    number of people and type `5`, then "Who paid?" still selects Person 2 and the summary
    still says "Person 2 paid the bill." While the number of people is empty or invalid,
-   "Who paid?" is disabled but remembers the choice. It goes back to "Not chosen" only when
-   a valid number of people no longer includes that person (criterion 5).
+   "Who paid?" is disabled.
+9. Given "Who paid?" is set to Person 3 on "Split evenly" with people `4`, when I retype the
+   number of people as `12` one key at a time (so it is briefly `1`), then "Who paid?" still
+   selects Person 3 at `12`, and the summary says "Person 3 paid the bill." The app
+   remembers the choice the whole time:
+   - while the number of people doesn't include that person (criterion 5) or isn't valid,
+     "Who paid?" shows "Not chosen" and the summary has no payer;
+   - as soon as a valid number includes them again, the choice comes back.
+
+   Choosing "Not chosen" yourself clears the remembered choice. So after criterion 5 (Person
+   4, then people `3`), changing people back to `4` shows Person 4 again.
 
 ## Not implemented (next candidates)
 
