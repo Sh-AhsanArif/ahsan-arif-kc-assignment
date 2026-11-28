@@ -45,6 +45,24 @@ const server = createServer(async (req, res) => {
   }
 });
 
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(
+      `Port ${PORT} is already in use.\n` +
+        'Start the app on another port, for example:\n' +
+        '  macOS / Linux:  PORT=3001 npm start\n' +
+        '  Windows (PowerShell):  $env:PORT=3001; npm start',
+    );
+  } else if (err.code === 'EACCES') {
+    console.error(
+      `Port ${PORT} needs extra permissions. Try a port above 1024, e.g. PORT=3001 npm start`,
+    );
+  } else {
+    console.error(`Server error: ${err.message}`);
+  }
+  process.exit(1);
+});
+
 server.listen(PORT, () => {
   console.log(`Bill splitter running at http://localhost:${PORT}`);
   console.log('Press Ctrl+C to stop.');
