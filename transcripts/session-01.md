@@ -1,6 +1,6 @@
 # Session 01: Calculator app product strategy
 
-Readable rendering of the Claude Code session export. User prompts and Claude's replies are verbatim. Tool inputs and outputs are shortened where marked, and internal records (thinking, telemetry, file snapshots) are left out. The raw export is the complete, unedited record: `session-01-raw/transcript.jsonl` for this conversation and `subagents/*.jsonl` for every subagent.
+Readable rendering of the Claude Code session export. User prompts and Claude's replies are verbatim. Tool inputs and outputs are shortened where marked, and internal records (thinking, telemetry, file snapshots) are left out. The raw files are the complete, unedited record: [`session-01-raw/transcript.jsonl`](session-01-raw/transcript.jsonl) for this conversation, exported with Claude Code's export feature, and [`subagents/`](subagents/) for every subagent, copied unchanged from Claude Code's session logs in `~/.claude/projects/`.
 
 ## User · 2026-11-27 19:17 UTC
 
