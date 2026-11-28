@@ -11,6 +11,8 @@ into the group chat.
 
 Dark theme: [desktop](docs/screenshots/desktop-dark.jpg) · [phone](docs/screenshots/phone-dark-inputs.jpg)
 
+**Try it live:** https://ahsan-arif-kc-assignment.vercel.app/ (or run it locally, below).
+
 ---
 
 ## Quick start
@@ -133,13 +135,17 @@ code. Besides one test per criterion, they include:
 - **Defects log:** the plan records every defect found (D-0 to D-10), with how it was found,
   fixed and re-tested.
 
+**Checked by hand afterwards**, outside the scripted test plan (which ran in a
+Chromium-based browser with emulated phone widths):
+- Firefox and Safari.
+- A physical phone.
+- "Copy summary" with the real system clipboard.
+
 **Not checked** (details in the test plan):
-- Firefox, Safari and Edge. Only a Chromium-based browser was available.
+- Edge. It uses the same engine as Chrome, but was not tested separately.
 - Offline use. No requests beyond the app's own four files were seen, but there was no
   offline toggle to test it.
-- The real system clipboard. A stand-in recorded exactly what the app writes to it.
 - Screen-reader output. The ARIA attributes were checked, but no screen reader was run.
-- Physical phones. Phone widths were emulated in the browser.
 
 ---
 
@@ -179,7 +185,7 @@ Instead:
 
 ## AI tool and model
 
-- **Tool:** Claude Code, desktop app.
+- **Tool:** Claude Code.
 - **Main session: Claude Opus 5.5** (`claude-opus-5-5`). It handled:
   - product framing and the three product documents;
   - the `calc-interface.md` contract;
@@ -222,10 +228,14 @@ prompts; the transcripts show each instruction.
   and 100 items when splitting by item.
 - **Names:** at most 30 characters, counted as you see them. Names must be different,
   ignoring case and surrounding spaces. A blank name shows as "Person N".
-- **Browsers:** current Chrome, Edge, Firefox or Safari, with JavaScript and ES modules. Only
-  Chromium was tested (see [Testing](#testing)).
+- **Browsers:** current Chrome, Edge, Firefox or Safari, with JavaScript and ES modules.
+  Tested in Chromium, Firefox and Safari, and on a physical phone. Edge was not tested
+  separately; it uses the same engine as Chrome (see [Testing](#testing)).
 
 ## Deployment
 
-Not deployed yet. A public URL will be added here after deployment to Vercel. The app is
-static: the files in `src/` can be served by any static host, with no build step.
+Live at **https://ahsan-arif-kc-assignment.vercel.app/**, deployed on Vercel.
+
+The app is static: Vercel serves the files in `src/` as they are, with no build step. The
+same files run locally with `npm start`, so the live version and the local version are
+identical.

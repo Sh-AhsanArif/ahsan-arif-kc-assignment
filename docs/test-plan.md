@@ -20,7 +20,8 @@ http://localhost:3000.
 
 **Outcome:** 155 Pass, 0 Fail, 2 Not run (see the Summary at the end). Two rows failed on the
 first run and passed after a fix: see **Defects found** below. All rows were re-run on the
-final code after the fixes.
+final code after the fixes. Firefox, Safari, a physical phone and the real clipboard were
+checked by hand afterwards: see **Follow-up checks by hand** below.
 
 **Legend.** `Pass` = Actual matches Expected exactly. `Fail` = anything differs. `Not run` = not
 tried in this run. Any mismatch with Expected counts as Fail, including a different message
@@ -332,7 +333,7 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | NF-4g | With keyboard only, complete S-4.1 end to end (names, items, prices, Shared by, tax, tip). | All steps are possible without a mouse. Result matches S-4.1. | Final code: S-4.1 done by keyboard only from a fresh load: Ali $33.00, Sara $11.00, Total $44.00 | **Pass** |
 | NF-5 | Enter an invalid value (for example Subtotal `abc`). Inspect the element in DevTools. Inspect the results region. | The invalid input has aria-invalid="true" and aria-describedby pointing to its message element. The results region has aria-live. | Invalid Subtotal: aria-invalid="true", aria-describedby="err-even-subtotal" pointing at its message; #results aria-live="polite" | **Pass** |
 | NF-6 | Open DevTools Network, reload, use the app. Then set Offline and keep using the app. | Only the page's own files are requested (no third-party or other network requests). After loading, the app keeps working offline. | Over 100 page loads: only /, styles.css, app.js and calc.js from localhost, nothing else. ⚠ Offline toggle not available in the test browser, so "keeps working offline" is Not run | **Not run** |
-| NF-7 | Repeat S-1.3, S-4.1 and all S-6 checks in Firefox, Safari and Edge (record each in Actual). | Same Expected results as S-1.3, S-4.1 and S-6 in all three browsers. | Only the Chromium-based built-in browser was available. Firefox, Safari and Edge not tested | **Not run** |
+| NF-7 | Repeat S-1.3, S-4.1 and all S-6 checks in Firefox, Safari and Edge (record each in Actual). | Same Expected results as S-1.3, S-4.1 and S-6 in all three browsers. | Not run in this scripted pass: only the Chromium-based built-in browser was available. Afterwards Firefox and Safari were checked by hand, but not row by row (see Follow-up checks by hand). Edge not tested | **Not run** |
 
 ---
 
@@ -369,17 +370,29 @@ Arithmetic for E-17: tip 18% of $20.00 = $3.60. Ali and Sara each: items $10.00,
 | D-9 | Code review (finding 5) | Two update steps ran outside the never-crash safety net. | Moved inside the try/catch. | S-3.14 Pass |
 | D-10 | Code review (findings 6 to 8, docs) | `app-roles.md` claimed Diners see their part of each shared item, which is S-9 and not built. R-4 quoted "1 in 250" when the recorded figure is 234 in 100,000. This run record claimed a full re-run that hadn't happened. | Wording corrected. Manual checks were re-done on the final code and are recorded above. | n/a |
 
+## Follow-up checks by hand
+
+Done by Ahsan Arif after the scripted run above, on the final code. These were hands-on use
+of the app, not a row-by-row re-run of the plan, so they don't change the Summary counts.
+
+| Check | Result |
+|-------|--------|
+| Firefox | App works as expected; no problems found |
+| Safari | App works as expected; no problems found |
+| Physical phone | App works as expected; no problems found |
+| "Copy summary" with the real system clipboard | Copied text arrived correctly ("Copied to clipboard" shown) |
+
 ## What could not be checked
 
-- **Other browsers (NF-7).** Only the Chromium-based built-in browser was available, so
-  Firefox, Safari and Edge are untested. The app uses only standard HTML, CSS and ES modules,
-  but that is not proof.
+- **Edge (NF-7).** Not tested. It uses the same engine as Chrome, which the scripted run
+  covered, but that is not proof. Firefox and Safari were checked by hand afterwards (see
+  above), not row by row.
 - **Offline mode (NF-6, second half).** The test browser has no offline toggle. The network
   log shows no requests other than the page's own four files, which suggests the app works
   offline but does not prove it.
-- **Real clipboard (S-6.2b, S-6.3b, S-6.6).** The page's clipboard API was replaced with a
-  stand-in that records exactly what the app writes, or refuses to simulate a block. Pasting
-  into another app and blocking clipboard access in real browser settings were not done.
+- **Blocking the clipboard in real browser settings (S-6.6).** In the scripted run the page's
+  clipboard API was replaced with a stand-in that records what the app writes, or refuses to
+  simulate a block. A real copy was confirmed by hand afterwards (see above), but blocking
+  clipboard access in real browser settings was not done.
 - **Screen reader output.** The ARIA attributes were checked (NF-5), but no screen reader was
   run to hear what is announced.
-- **Real touch devices.** Phone widths were emulated in the browser. No physical phone was used.
