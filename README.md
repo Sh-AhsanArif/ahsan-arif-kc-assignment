@@ -186,7 +186,7 @@ docs/
   test-plan.md          manual test plan with results and defects log
   unit-test-output.txt  output of the last npm test run
   screenshots/
-transcripts/            AI session transcripts: main session + 22 subagents, raw and readable
+transcripts/            AI session transcripts (main session + 22 subagents, verification session), raw and readable
 ```
 
 **Why plain HTML/CSS/JavaScript and not Vite + React + TypeScript.** A framework setup would
@@ -230,6 +230,10 @@ Instead:
     outputs are shortened where marked, and internal records are left out.
   - `subagents-readable/`: the same readable conversion for each subagent, linked from the
     end of `session-01.md`.
+  - `session-02-raw/transcript.jsonl` and [`session-02.md`](transcripts/session-02.md): a
+    separate verification session (Claude Opus 5.5, no subagents). It reviewed the finished
+    repository, ran the tests and checked the app in the browser from a fresh clone. It
+    changed no files.
 
   The raw files are the complete record. Nothing was edited apart from checking for
   passwords, keys and tokens; none were found.
