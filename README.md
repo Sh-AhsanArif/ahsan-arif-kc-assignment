@@ -186,7 +186,7 @@ docs/
   test-plan.md          manual test plan with results and defects log
   unit-test-output.txt  output of the last npm test run
   screenshots/
-transcripts/            session-01.md (main session) and subagents/ (21 subagent logs)
+transcripts/            AI session transcripts: main session + 21 subagents, raw and readable
 ```
 
 **Why plain HTML/CSS/JavaScript and not Vite + React + TypeScript.** A framework setup would
@@ -220,11 +220,19 @@ Instead:
 
   Parallel subagents always worked on separate files. The main session reviewed, tested and
   committed their work, and wrote the briefs they were given.
-- **Transcripts:** [`transcripts/`](transcripts) holds:
-  - `session-01.md`, the main session, exported with the tool's export feature;
-  - `subagents/`, the raw session logs (JSON Lines) of all 21 subagents, copied unchanged
-    from `~/.claude/projects/`. Each subagent's brief is also in the main session
-    transcript.
+- **Transcripts:** [`transcripts/`](transcripts) holds the raw records and a readable copy:
+  - `session-01-raw/transcript.jsonl`: the main session, exactly as exported with the
+    tool's export feature (JSON Lines).
+  - `subagents/`: the raw logs (JSON Lines) of all 21 subagents, copied unchanged from
+    Claude Code's session logs in `~/.claude/projects/`.
+  - [`session-01.md`](transcripts/session-01.md): a readable version of the main session,
+    converted from the raw export. Prompts and replies are verbatim. Long tool inputs and
+    outputs are shortened where marked, and internal records are left out.
+  - `subagents-readable/`: the same readable conversion for each subagent, linked from the
+    end of `session-01.md`.
+
+  The raw files are the complete record. Nothing was edited apart from checking for
+  passwords, keys and tokens; none were found.
 
 **Code changed by hand:** none. All code was written by the AI tool and directed through
 prompts; the transcripts show each instruction.
