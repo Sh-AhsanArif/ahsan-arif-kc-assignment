@@ -17,20 +17,37 @@ Dark theme: [desktop](docs/screenshots/desktop-dark.jpg) · [phone](docs/screens
 
 ## Quick start
 
-**Prerequisite:** [Node.js](https://nodejs.org/) **20 or later**. Nothing else: there are no
-dependencies, so there is no install step.
+**Prerequisite:** [Node.js](https://nodejs.org/) **20 or later** (check with `node --version`).
+Nothing else: there are no dependencies, so there is no install step.
 
-```bash
-npm start
-```
+1. **Get the code.** Clone this repository, or download it as a ZIP and unzip it. Then open
+   a terminal in the project folder, the one that contains `package.json`. For example:
 
-Then open **http://localhost:3000**. To use another port, run `PORT=8080 npm start`.
+   ```bash
+   git clone <this repository's URL>
+   cd <the cloned folder>
+   ```
 
-```bash
-npm test
-```
+2. **Start the app:**
 
-This runs 209 automated tests with Node's built-in test runner, in about 15 seconds.
+   ```bash
+   npm start
+   ```
+
+   Then open **http://localhost:3000**. Stop it with `Ctrl+C`.
+
+   If port 3000 is already in use, the app says so and exits. Start it on another port:
+   - macOS / Linux: `PORT=3001 npm start`
+   - Windows (PowerShell): `$env:PORT=3001; npm start`
+   - Windows (Command Prompt): `set PORT=3001 && npm start`
+
+3. **Run the tests** (in the same folder):
+
+   ```bash
+   npm test
+   ```
+
+   This runs 209 automated tests with Node's built-in test runner, in about 15 seconds.
 
 (`npm install` is not needed. Running it is harmless and installs nothing.)
 
@@ -128,8 +145,11 @@ code. Besides one test per criterion, they include:
 
 **The test plan** lists the input, expected result, actual result and pass/fail for every row.
 - **Scripted rows (147):** [`tools/ui-plan-runner.js`](tools/ui-plan-runner.js) drives the
-  real UI, with each row on a fresh page load. To re-run them: `npm start`, open the app,
-  paste the file into the browser console, then run `await R.run()`.
+  real UI, with each row on a fresh page load. To re-run them:
+  1. Run `npm start` and open http://localhost:3000.
+  2. Open the browser's developer console and paste the whole file. Chrome, Edge and
+     Firefox block pasting until you type `allow pasting` and press Enter, the first time.
+  3. Run `await R.run()`. It prints PASS/FAIL for each row, in about 10 seconds.
 - **Manual rows:** dark mode, keyboard-only use and network checks were done by hand on the
   final code.
 - **Defects log:** the plan records every defect found (D-0 to D-10), with how it was found,
@@ -166,7 +186,7 @@ docs/
   test-plan.md          manual test plan with results and defects log
   unit-test-output.txt  output of the last npm test run
   screenshots/
-transcripts/            AI session transcripts (main session + subagents)
+transcripts/            session-01.md (main session) and subagents/ (21 subagent logs)
 ```
 
 **Why plain HTML/CSS/JavaScript and not Vite + React + TypeScript.** A framework setup would
@@ -200,8 +220,11 @@ Instead:
 
   Parallel subagents always worked on separate files. The main session reviewed, tested and
   committed their work, and wrote the briefs they were given.
-- **Transcripts:** [`transcripts/`](transcripts) holds the main session and the logs of all
-  20 subagents.
+- **Transcripts:** [`transcripts/`](transcripts) holds:
+  - `session-01.md`, the main session, exported with the tool's export feature;
+  - `subagents/`, the raw session logs (JSON Lines) of all 21 subagents, copied unchanged
+    from `~/.claude/projects/`. Each subagent's brief is also in the main session
+    transcript.
 
 **Code changed by hand:** none. All code was written by the AI tool and directed through
 prompts; the transcripts show each instruction.
